@@ -102,8 +102,8 @@ void D2DRenameDialog::createComponents() {
 
     setDefaultButton(ok_button_);
 
-    // Focus the edit box
-    edit_->setFocused(true);
+    // Focus the edit box on open so the stem pre-selection stays visible.
+    setInitialFocus(edit_);
 }
 
 void D2DRenameDialog::layoutComponents() {

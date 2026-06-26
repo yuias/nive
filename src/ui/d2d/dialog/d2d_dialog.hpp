@@ -97,6 +97,13 @@ protected:
     /// @brief Set the default button (activated by Enter key)
     void setDefaultButton(D2DButton* button) noexcept { default_button_ = button; }
 
+    /// @brief Set the component that receives focus when the dialog opens
+    ///
+    /// Takes precedence over the default button for initial focus. Without this,
+    /// initial focus falls back to the default button, which would steal focus
+    /// (and the visible selection) from an edit box the subclass focused in onCreate.
+    void setInitialFocus(D2DUIComponent* component) noexcept { initial_focus_ = component; }
+
     /// @brief Request repaint when child components call invalidate()
     void onInvalidate() override {
         if (hwnd_) {
@@ -139,6 +146,7 @@ private:
     bool resizable_ = false;
     bool running_ = false;
     D2DButton* default_button_ = nullptr;
+    D2DUIComponent* initial_focus_ = nullptr;
 
     // Multi-click detection (for triple-click)
     DWORD last_dblclk_time_ = 0;

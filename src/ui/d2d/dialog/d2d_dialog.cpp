@@ -164,9 +164,12 @@ bool D2DDialog::createWindow(HWND parent) {
     // Initialize focus chain with the first focusable component
     advanceFocus(true);
 
-    // Then move focus to the default button if one is set
-    if (default_button_ && default_button_->canReceiveFocus() && default_button_->parent()) {
-        default_button_->parent()->requestFocus(default_button_);
+    // Move focus to the explicitly requested component if set, otherwise to the
+    // default button. An explicit initial focus must win so that, e.g., a rename
+    // dialog's edit box keeps focus and its pre-selection stays visible.
+    D2DUIComponent* focus_target = initial_focus_ ? initial_focus_ : default_button_;
+    if (focus_target && focus_target->canReceiveFocus() && focus_target->parent()) {
+        focus_target->parent()->requestFocus(focus_target);
         invalidate();
     }
 
