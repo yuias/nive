@@ -52,6 +52,13 @@ public:
     [[nodiscard]] InputMode inputMode() const noexcept { return input_mode_; }
     void setInputMode(InputMode mode) noexcept { input_mode_ = mode; }
 
+    /// @brief Treat the last '.' as a word boundary for double-click selection
+    ///
+    /// When enabled, double-clicking selects the filename stem or the extension
+    /// (Explorer-style) instead of the whole dot-spanning token.
+    [[nodiscard]] bool filenameWordMode() const noexcept { return filename_word_mode_; }
+    void setFilenameWordMode(bool enable) noexcept { filename_word_mode_ = enable; }
+
     // Selection
 
     [[nodiscard]] size_t caretPosition() const noexcept { return caret_pos_; }
@@ -122,6 +129,7 @@ private:
     bool read_only_ = false;
     bool dragging_ = false;
     InputMode input_mode_ = InputMode::Text;
+    bool filename_word_mode_ = false;
 
     // Multi-click selection state
     enum class DragMode { Character, Word };

@@ -63,6 +63,7 @@ void D2DRenameDialog::createComponents() {
     // Edit box with current filename
     auto edit = std::make_unique<D2DEditBox>(current_name_);
     edit->setMaxLength(255);
+    edit->setFilenameWordMode(true);
     edit->createResources(res);
 
     // Select stem (filename without extension)

@@ -684,6 +684,25 @@ bool D2DEditBox::onMouseDown(const MouseEvent& event) {
         return true;
     }
 
+    if (event.clickCount == 2 && filename_word_mode_) {
+        // Double-click in filename mode: select the stem or the extension,
+        // split at the last '.' (Explorer-style). Leading-dot names (e.g.
+        // ".gitignore") and dot-less names fall through to normal word logic.
+        size_t dot = text_.rfind(L'.');
+        if (dot != std::wstring::npos && dot > 0) {
+            size_t start = pos <= dot ? 0 : dot + 1;
+            size_t end = pos <= dot ? dot : text_.length();
+            selection_start_ = start;
+            selection_end_ = end;
+            caret_pos_ = end;
+            drag_mode_ = DragMode::Character;
+            dragging_ = false;
+            ensureCaretVisible();
+            invalidate();
+            return true;
+        }
+    }
+
     if (event.clickCount == 2) {
         // Double-click: select word
         size_t word_start = findWordStart(pos);
