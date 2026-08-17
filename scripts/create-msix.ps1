@@ -69,7 +69,7 @@ $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.De
 
 # Resolve defaults relative to project root
 if (-not $IconSource) {
-    $IconSource = Join-Path $ProjectRoot "resources/icons/nive.png"
+    $IconSource = Join-Path $ProjectRoot "resources/icons/nive-icon-master-1024.png"
 }
 if (-not $ManifestTemplate) {
     $ManifestTemplate = Join-Path $ProjectRoot "packaging/msix/AppxManifest.xml"

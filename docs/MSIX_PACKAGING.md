@@ -85,7 +85,7 @@ and uses `{{PLACEHOLDER}}` tokens that are substituted at pack time
 with values taken from `CMakeLists.txt` and script parameters.
 
 Visual assets (tile logos, splash screen, store logo) are generated
-at pack time from `resources/icons/nive.png` via `System.Drawing`.
+at pack time from `resources/icons/nive-icon-master-1024.png` via `System.Drawing`.
 
 ## Signing
 
