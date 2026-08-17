@@ -26,7 +26,7 @@ constexpr float kButtonHeight = 28.0f;
 constexpr float kContentWidth = 300.0f;
 constexpr float kAppNameFontSize = 20.0f;
 
-constexpr wchar_t kSiteUrl[] = L"https://github.com/yuiAs/nive";
+constexpr wchar_t kSiteUrl[] = L"https://github.com/yuias/nive";
 
 /// @brief Clickable label that opens a URL in the default browser
 class D2DLinkLabel : public D2DLabel {
