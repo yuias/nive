@@ -25,11 +25,11 @@ endif()
 # ---------------------------------------------------------------------------
 include("${CMAKE_CURRENT_SOURCE_DIR}/PatchAomNasm.cmake")
 
-# libaom v3.13.3
+# libaom v3.14.1 (matches the version libavif pins by default)
 # SOURCE_SUBDIR set to nonexistent path to download only (skip add_subdirectory)
 FetchContent_Declare(
     libaom_patch
-    URL "https://aomedia.googlesource.com/aom/+archive/v3.13.3.tar.gz"
+    URL "https://aomedia.googlesource.com/aom/+archive/v3.14.1.tar.gz"
     SOURCE_SUBDIR _download_only
 )
 FetchContent_MakeAvailable(libaom_patch)
@@ -41,7 +41,7 @@ set(FETCHCONTENT_SOURCE_DIR_LIBAOM "${libaom_patch_SOURCE_DIR}" CACHE PATH "" FO
 set(AOM_SKIP_INSTALL ON CACHE BOOL "" FORCE)
 
 # ---------------------------------------------------------------------------
-# libavif via FetchContent (v1.3.0)
+# libavif via FetchContent (v1.4.2)
 # ---------------------------------------------------------------------------
 set(AVIF_CODEC_AOM "LOCAL" CACHE STRING "Use local libaom" FORCE)
 set(AVIF_CODEC_DAV1D OFF CACHE BOOL "" FORCE)
@@ -55,7 +55,7 @@ set(AVIF_ENABLE_WERROR OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     libavif
     GIT_REPOSITORY https://github.com/AOMediaCodec/libavif.git
-    GIT_TAG        v1.3.0
+    GIT_TAG        v1.4.2
     GIT_SHALLOW    TRUE
 )
 

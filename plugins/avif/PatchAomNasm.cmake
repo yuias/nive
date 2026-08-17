@@ -14,8 +14,13 @@
 #    Since we don't install libaom, the export rules are unnecessary.
 
 function(patch_aom_nasm_detection AOM_SOURCE_DIR)
-    set(_file "${AOM_SOURCE_DIR}/build/cmake/aom_optimization.cmake")
+    # libaom moved its CMake modules from build/cmake/ to cmake/ in v3.14.0
+    set(_file "${AOM_SOURCE_DIR}/cmake/aom_optimization.cmake")
     if(NOT EXISTS "${_file}")
+        set(_file "${AOM_SOURCE_DIR}/build/cmake/aom_optimization.cmake")
+    endif()
+    if(NOT EXISTS "${_file}")
+        message(WARNING "libaom NASM patch: aom_optimization.cmake not found under ${AOM_SOURCE_DIR}")
         return()
     endif()
 
@@ -39,6 +44,11 @@ function(patch_aom_nasm_detection AOM_SOURCE_DIR)
         _content "${_content}"
     )
 
+    if(NOT _content MATCHES "_nasm_opt_help")
+        message(WARNING "libaom NASM patch: anchor not found; upstream test_nasm() changed")
+        return()
+    endif()
+
     file(WRITE "${_file}" "${_content}")
     message(STATUS "Patched libaom NASM detection for NASM 3.x compatibility")
 endfunction()
@@ -61,6 +71,11 @@ function(patch_aom_skip_install AOM_SOURCE_DIR)
         "if(NOT AOM_SKIP_INSTALL)\n  setup_aom_install_targets()\nendif()"
         _content "${_content}"
     )
+
+    if(NOT _content MATCHES "AOM_SKIP_INSTALL")
+        message(WARNING "libaom install patch: setup_aom_install_targets() call not found")
+        return()
+    endif()
 
     file(WRITE "${_file}" "${_content}")
     message(STATUS "Patched libaom to skip install rules (AOM_SKIP_INSTALL)")
