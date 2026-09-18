@@ -265,7 +265,11 @@ LRESULT MainWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         return 0;
 
     case WM_SIZE:
-        onSize(LOWORD(lParam), HIWORD(lParam));
+        // A minimized window has a 0x0 client area; laying out against it would
+        // clamp the splitter positions and lose them on restore.
+        if (wParam != SIZE_MINIMIZED) {
+            onSize(LOWORD(lParam), HIWORD(lParam));
+        }
         return 0;
 
     case WM_PAINT:
@@ -815,6 +819,10 @@ void MainWindow::createChildControls() {
 }
 
 void MainWindow::updateLayout() {
+    if (IsIconic(hwnd_)) {
+        return;
+    }
+
     RECT rc;
     GetClientRect(hwnd_, &rc);
     int width = rc.right - rc.left;
