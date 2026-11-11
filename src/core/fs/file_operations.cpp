@@ -15,7 +15,7 @@
 namespace nive::fs {
 
 /// @brief Convert Windows error to FileOperationError
-[[nodiscard]] static FileOperationError windows_error_to_file_error(DWORD error) {
+[[nodiscard]] static FileOperationError windowsErrorToFileError(DWORD error) {
     switch (error) {
     case ERROR_FILE_NOT_FOUND:
     case ERROR_PATH_NOT_FOUND:
@@ -47,7 +47,7 @@ namespace nive::fs {
 }
 
 /// @brief Get file size
-[[nodiscard]] static uint64_t get_file_size(const std::filesystem::path& path) {
+[[nodiscard]] static uint64_t getFileSize(const std::filesystem::path& path) {
     std::error_code ec;
     auto size = std::filesystem::file_size(path, ec);
     return ec ? 0 : size;
@@ -99,7 +99,7 @@ std::expected<void, FileOperationError> copyFile(const std::filesystem::path& so
         CopyFileW(source.c_str(), dest.c_str(), options.overwrite_existing ? FALSE : TRUE);
 
     if (!result) {
-        return std::unexpected(windows_error_to_file_error(GetLastError()));
+        return std::unexpected(windowsErrorToFileError(GetLastError()));
     }
 
     // Preserve timestamps if requested
@@ -129,7 +129,7 @@ FileOperationResult copyFiles(std::span<const std::filesystem::path> sources,
     // Calculate total size
     uint64_t total_size = 0;
     for (const auto& source : sources) {
-        total_size += get_file_size(source);
+        total_size += getFileSize(source);
     }
 
     uint64_t processed_size = 0;
@@ -146,12 +146,12 @@ FileOperationResult copyFiles(std::span<const std::filesystem::path> sources,
         auto copy_result = copyFile(source, dest, options);
         if (copy_result) {
             ++result.files_processed;
-            auto file_size = get_file_size(source);
+            auto file_size = getFileSize(source);
             result.bytes_processed += file_size;
             processed_size += file_size;
         } else {
             result.failed_files.push_back(source);
-            processed_size += get_file_size(source);
+            processed_size += getFileSize(source);
         }
     }
 
@@ -198,7 +198,7 @@ std::expected<void, FileOperationError> moveFile(const std::filesystem::path& so
 
     BOOL result = MoveFileExW(source.c_str(), dest.c_str(), flags);
     if (!result) {
-        return std::unexpected(windows_error_to_file_error(GetLastError()));
+        return std::unexpected(windowsErrorToFileError(GetLastError()));
     }
 
     return {};
@@ -211,7 +211,7 @@ FileOperationResult moveFiles(std::span<const std::filesystem::path> sources,
 
     uint64_t total_size = 0;
     for (const auto& source : sources) {
-        total_size += get_file_size(source);
+        total_size += getFileSize(source);
     }
 
     uint64_t processed_size = 0;
@@ -227,12 +227,12 @@ FileOperationResult moveFiles(std::span<const std::filesystem::path> sources,
         auto move_result = moveFile(source, dest, options);
         if (move_result) {
             ++result.files_processed;
-            auto file_size = get_file_size(source);
+            auto file_size = getFileSize(source);
             result.bytes_processed += file_size;
             processed_size += file_size;
         } else {
             result.failed_files.push_back(source);
-            processed_size += get_file_size(source);
+            processed_size += getFileSize(source);
         }
     }
 
@@ -344,7 +344,7 @@ std::expected<void, FileOperationError> createDirectory(const std::filesystem::p
     std::filesystem::create_directories(path, ec);
 
     if (ec) {
-        return std::unexpected(windows_error_to_file_error(ec.value()));
+        return std::unexpected(windowsErrorToFileError(ec.value()));
     }
 
     return {};
@@ -448,7 +448,7 @@ std::filesystem::path generateUniquePath(const std::filesystem::path& path) {
 namespace {
 
 /// @brief Generate a temporary file path in the same directory
-[[nodiscard]] std::filesystem::path generate_temp_path(const std::filesystem::path& dest) {
+[[nodiscard]] std::filesystem::path generateTempPath(const std::filesystem::path& dest) {
     static std::mt19937_64 rng(std::random_device{}());
     auto temp_name = std::format(L".nive_tmp_{:016x}", rng());
     return dest.parent_path() / temp_name;
@@ -530,12 +530,12 @@ std::expected<void, FileOperationError> safeCopyFile(const std::filesystem::path
     }
 
     // Generate temporary file path in same directory (for atomic rename)
-    auto temp_path = generate_temp_path(dest);
+    auto temp_path = generateTempPath(dest);
 
     // Copy to temporary file
     BOOL result = CopyFileW(source.c_str(), temp_path.c_str(), FALSE);
     if (!result) {
-        return std::unexpected(windows_error_to_file_error(GetLastError()));
+        return std::unexpected(windowsErrorToFileError(GetLastError()));
     }
 
     // Preserve timestamps if requested
@@ -564,7 +564,7 @@ std::expected<void, FileOperationError> safeCopyFile(const std::filesystem::path
     if (!result) {
         // Clean up temp file on failure
         DeleteFileW(temp_path.c_str());
-        return std::unexpected(windows_error_to_file_error(GetLastError()));
+        return std::unexpected(windowsErrorToFileError(GetLastError()));
     }
 
     return {};
@@ -579,7 +579,7 @@ FileOperationResult copyFilesWithConflictHandling(std::span<const std::filesyste
     // Calculate total size
     uint64_t total_size = 0;
     for (const auto& source : sources) {
-        total_size += get_file_size(source);
+        total_size += getFileSize(source);
     }
 
     uint64_t processed_size = 0;
@@ -613,7 +613,7 @@ FileOperationResult copyFilesWithConflictHandling(std::span<const std::filesyste
                  (apply_to_all_resolution && apply_to_all_resolution->skip_identical)) &&
                 conflict.files_identical) {
                 ++result.files_processed;
-                processed_size += get_file_size(source);
+                processed_size += getFileSize(source);
                 continue;
             }
 
@@ -635,7 +635,7 @@ FileOperationResult copyFilesWithConflictHandling(std::span<const std::filesyste
             } else {
                 // No conflict handler, skip by default
                 result.failed_files.push_back(source);
-                processed_size += get_file_size(source);
+                processed_size += getFileSize(source);
                 continue;
             }
 
@@ -645,7 +645,7 @@ FileOperationResult copyFilesWithConflictHandling(std::span<const std::filesyste
             if (resolved_dest.empty()) {
                 // Skip this file
                 ++result.files_processed;
-                processed_size += get_file_size(source);
+                processed_size += getFileSize(source);
                 continue;
             }
             dest = resolved_dest;
@@ -658,12 +658,12 @@ FileOperationResult copyFilesWithConflictHandling(std::span<const std::filesyste
         auto copy_result = safeCopyFile(source, dest, copy_opts);
         if (copy_result) {
             ++result.files_processed;
-            auto file_size = get_file_size(source);
+            auto file_size = getFileSize(source);
             result.bytes_processed += file_size;
             processed_size += file_size;
         } else {
             result.failed_files.push_back(source);
-            processed_size += get_file_size(source);
+            processed_size += getFileSize(source);
         }
     }
 
@@ -683,7 +683,7 @@ FileOperationResult moveFilesWithConflictHandling(std::span<const std::filesyste
 
     uint64_t total_size = 0;
     for (const auto& source : sources) {
-        total_size += get_file_size(source);
+        total_size += getFileSize(source);
     }
 
     uint64_t processed_size = 0;
@@ -718,7 +718,7 @@ FileOperationResult moveFilesWithConflictHandling(std::span<const std::filesyste
                 // For move: delete source since dest is identical
                 std::filesystem::remove(source, ec);
                 ++result.files_processed;
-                processed_size += get_file_size(source);
+                processed_size += getFileSize(source);
                 continue;
             }
 
@@ -740,7 +740,7 @@ FileOperationResult moveFilesWithConflictHandling(std::span<const std::filesyste
             } else {
                 // No conflict handler, skip by default
                 result.failed_files.push_back(source);
-                processed_size += get_file_size(source);
+                processed_size += getFileSize(source);
                 continue;
             }
 
@@ -750,7 +750,7 @@ FileOperationResult moveFilesWithConflictHandling(std::span<const std::filesyste
             if (resolved_dest.empty()) {
                 // Skip this file
                 ++result.files_processed;
-                processed_size += get_file_size(source);
+                processed_size += getFileSize(source);
                 continue;
             }
             dest = resolved_dest;
@@ -763,12 +763,12 @@ FileOperationResult moveFilesWithConflictHandling(std::span<const std::filesyste
         auto move_result = moveFile(source, dest, move_opts);
         if (move_result) {
             ++result.files_processed;
-            auto file_size = get_file_size(source);
+            auto file_size = getFileSize(source);
             result.bytes_processed += file_size;
             processed_size += file_size;
         } else {
             result.failed_files.push_back(source);
-            processed_size += get_file_size(source);
+            processed_size += getFileSize(source);
         }
     }
 

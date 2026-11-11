@@ -10,12 +10,12 @@ namespace nive::fs {
 namespace {
 
 /// @brief Check if character is a digit
-[[nodiscard]] constexpr bool is_digit(wchar_t c) noexcept {
+[[nodiscard]] constexpr bool isDigit(wchar_t c) noexcept {
     return c >= L'0' && c <= L'9';
 }
 
 /// @brief Convert character to lowercase
-[[nodiscard]] constexpr wchar_t to_lower(wchar_t c) noexcept {
+[[nodiscard]] constexpr wchar_t toLower(wchar_t c) noexcept {
     if (c >= L'A' && c <= L'Z') {
         return c + (L'a' - L'A');
     }
@@ -29,7 +29,7 @@ struct NumberInfo {
     size_t leading_zeros;
 };
 
-[[nodiscard]] NumberInfo parse_number(std::wstring_view str, size_t start) noexcept {
+[[nodiscard]] NumberInfo parseNumber(std::wstring_view str, size_t start) noexcept {
     NumberInfo info{0, 0, 0};
 
     // Count leading zeros
@@ -40,7 +40,7 @@ struct NumberInfo {
     }
 
     // Parse actual number
-    while (pos < str.size() && is_digit(str[pos])) {
+    while (pos < str.size() && isDigit(str[pos])) {
         // Prevent overflow
         if (info.value > (UINT64_MAX - 9) / 10) {
             // On overflow, compare by string length
@@ -66,9 +66,9 @@ int naturalCompare(std::wstring_view a, std::wstring_view b) noexcept {
         wchar_t cb = b[j];
 
         // Both are digits - compare as numbers
-        if (is_digit(ca) && is_digit(cb)) {
-            auto num_a = parse_number(a, i);
-            auto num_b = parse_number(b, j);
+        if (isDigit(ca) && isDigit(cb)) {
+            auto num_a = parseNumber(a, i);
+            auto num_b = parseNumber(b, j);
 
             // Compare by numeric value
             if (num_a.value != num_b.value) {
@@ -87,14 +87,14 @@ int naturalCompare(std::wstring_view a, std::wstring_view b) noexcept {
         }
 
         // One is digit, one is not
-        if (is_digit(ca) != is_digit(cb)) {
+        if (isDigit(ca) != isDigit(cb)) {
             // Digits come before non-digits
-            return is_digit(ca) ? -1 : 1;
+            return isDigit(ca) ? -1 : 1;
         }
 
         // Both are non-digits - compare case-insensitively
-        wchar_t lower_a = to_lower(ca);
-        wchar_t lower_b = to_lower(cb);
+        wchar_t lower_a = toLower(ca);
+        wchar_t lower_b = toLower(cb);
 
         if (lower_a != lower_b) {
             return (lower_a < lower_b) ? -1 : 1;

@@ -285,10 +285,10 @@ LRESULT D2DDialog::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         if (last_dblclk_time_ != 0 && (now - last_dblclk_time_) <= dblclk_time &&
             std::abs(pt.x - last_dblclk_pos_.x) <= cx &&
             std::abs(pt.y - last_dblclk_pos_.y) <= cy) {
-            event.clickCount = 3;
+            event.click_count = 3;
             last_dblclk_time_ = 0;
         } else {
-            event.clickCount = 1;
+            event.click_count = 1;
         }
         onMouseDown(event);
         return 0;
@@ -304,7 +304,7 @@ LRESULT D2DDialog::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
     case WM_LBUTTONDBLCLK: {
         SetCapture(hwnd_);
         auto event = createMouseEvent(lParam, wParam, MouseButton::Left);
-        event.clickCount = 2;
+        event.click_count = 2;
         last_dblclk_time_ = GetTickCount();
         last_dblclk_pos_ = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
         onMouseDown(event);
@@ -313,7 +313,7 @@ LRESULT D2DDialog::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 
     case WM_RBUTTONDOWN: {
         auto event = createMouseEvent(lParam, wParam, MouseButton::Right);
-        event.clickCount = 1;
+        event.click_count = 1;
         onMouseDown(event);
         return 0;
     }
@@ -326,7 +326,7 @@ LRESULT D2DDialog::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 
     case WM_MOUSEWHEEL: {
         auto event = createMouseEvent(lParam, wParam);
-        event.wheelDelta = GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA;
+        event.wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA;
         onMouseWheel(event);
         return 0;
     }
@@ -335,7 +335,7 @@ LRESULT D2DDialog::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         auto event = createKeyEvent(wParam, lParam);
 
         // Tab is intercepted at dialog level before child dispatch
-        if (event.keyCode == VK_TAB) {
+        if (event.key_code == VK_TAB) {
             bool shift = (event.modifiers & Modifiers::Shift) != Modifiers::None;
             advanceFocus(!shift);
             return 0;
@@ -346,9 +346,9 @@ LRESULT D2DDialog::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 
         // Dialog-level shortcuts for unhandled keys
         if (!handled) {
-            if (event.keyCode == VK_ESCAPE) {
+            if (event.key_code == VK_ESCAPE) {
                 endDialog(IDCANCEL);
-            } else if (event.keyCode == VK_RETURN && default_button_) {
+            } else if (event.key_code == VK_RETURN && default_button_) {
                 default_button_->onKeyDown(event);
             }
         }
@@ -656,8 +656,8 @@ MouseEvent D2DDialog::createMouseEvent(LPARAM lParam, WPARAM wParam, MouseButton
 
     POINT screen_pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
     ClientToScreen(hwnd_, &screen_pt);
-    event.screenPosition.x = static_cast<float>(screen_pt.x);
-    event.screenPosition.y = static_cast<float>(screen_pt.y);
+    event.screen_position.x = static_cast<float>(screen_pt.x);
+    event.screen_position.y = static_cast<float>(screen_pt.y);
 
     event.button = button;
     event.modifiers = getCurrentModifiers();
@@ -667,7 +667,7 @@ MouseEvent D2DDialog::createMouseEvent(LPARAM lParam, WPARAM wParam, MouseButton
 
 KeyEvent D2DDialog::createKeyEvent(WPARAM wParam, LPARAM lParam) const {
     KeyEvent event;
-    event.keyCode = static_cast<uint32_t>(wParam);
+    event.key_code = static_cast<uint32_t>(wParam);
     event.repeat = (lParam & 0x40000000) != 0;
     event.modifiers = getCurrentModifiers();
     return event;

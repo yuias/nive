@@ -109,7 +109,7 @@ public:
             auto cached = memory_cache_.get(key);
             if (cached) {
                 ++stats_.hits;
-                return convert_entry_to_image(*cached);
+                return convertEntryToImage(*cached);
             }
         }
 
@@ -128,7 +128,7 @@ public:
             memory_cache_.put(key, *result);
         }
 
-        return convert_entry_to_image(*result);
+        return convertEntryToImage(*result);
     }
 
     [[nodiscard]] bool hasThumbnail(const std::filesystem::path& path) {
@@ -228,7 +228,7 @@ public:
             auto cached = memory_cache_.get(key);
             if (cached) {
                 ++stats_.hits;
-                callback(convert_entry_to_image(*cached));
+                callback(convertEntryToImage(*cached));
                 return;
             }
         }
@@ -250,7 +250,7 @@ public:
                 memory_cache_.put(key, *result);
             }
 
-            callback(convert_entry_to_image(*result));
+            callback(convertEntryToImage(*result));
         });
     }
 
@@ -409,7 +409,7 @@ private:
         return entry;
     }
 
-    [[nodiscard]] static image::DecodedImage convert_entry_to_image(const ThumbnailEntry& entry) {
+    [[nodiscard]] static image::DecodedImage convertEntryToImage(const ThumbnailEntry& entry) {
         std::vector<uint8_t> pixels(entry.data.begin(), entry.data.end());
         uint32_t stride = (entry.metadata.width * 4 + 3) & ~3u;  // BGRA32
 

@@ -20,7 +20,7 @@ enum class CacheLocation {
 };
 
 /// @brief Get string representation of CacheLocation
-[[nodiscard]] constexpr std::string_view to_string(CacheLocation loc) noexcept {
+[[nodiscard]] constexpr std::string_view toString(CacheLocation loc) noexcept {
     switch (loc) {
     case CacheLocation::AppData:
         return "appdata";
@@ -51,7 +51,7 @@ enum class SortMethod {
 };
 
 /// @brief Get string representation of SortMethod
-[[nodiscard]] constexpr std::string_view to_string(SortMethod method) noexcept {
+[[nodiscard]] constexpr std::string_view toString(SortMethod method) noexcept {
     switch (method) {
     case SortMethod::Lexicographic:
         return "lexicographic";
@@ -88,7 +88,7 @@ enum class ViewerDisplayMode {
 };
 
 /// @brief Get string representation of ViewerDisplayMode
-[[nodiscard]] constexpr std::string_view to_string(ViewerDisplayMode mode) noexcept {
+[[nodiscard]] constexpr std::string_view toString(ViewerDisplayMode mode) noexcept {
     switch (mode) {
     case ViewerDisplayMode::Original:
         return "original";
@@ -117,7 +117,7 @@ enum class StartupDirectory {
 };
 
 /// @brief Get string representation of StartupDirectory
-[[nodiscard]] constexpr std::string_view to_string(StartupDirectory dir) noexcept {
+[[nodiscard]] constexpr std::string_view toString(StartupDirectory dir) noexcept {
     switch (dir) {
     case StartupDirectory::Home:
         return "home";
@@ -149,7 +149,7 @@ enum class ConflictResolution {
 };
 
 /// @brief Get string representation of ConflictResolution
-[[nodiscard]] constexpr std::string_view to_string(ConflictResolution res) noexcept {
+[[nodiscard]] constexpr std::string_view toString(ConflictResolution res) noexcept {
     switch (res) {
     case ConflictResolution::Ask:
         return "ask";

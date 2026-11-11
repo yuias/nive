@@ -23,7 +23,7 @@ enum class DirectoryError {
 };
 
 /// @brief Convert error to string
-[[nodiscard]] constexpr std::string_view to_string(DirectoryError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(DirectoryError error) noexcept {
     switch (error) {
     case DirectoryError::Success:
         return "Success";

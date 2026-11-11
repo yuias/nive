@@ -22,14 +22,14 @@ constexpr std::array<std::wstring_view, 15> kImageExtensions = {
 constexpr std::array<std::wstring_view, 8> kArchiveExtensions = {
     L".zip", L".7z", L".rar", L".lzh", L".lha", L".tar", L".gz", L".cbz"};
 
-[[nodiscard]] std::wstring to_lower(std::wstring_view str) {
+[[nodiscard]] std::wstring toLower(std::wstring_view str) {
     std::wstring result(str);
     std::transform(result.begin(), result.end(), result.begin(),
                    [](wchar_t c) { return static_cast<wchar_t>(::towlower(c)); });
     return result;
 }
 
-[[nodiscard]] std::chrono::system_clock::time_point filetime_to_system_clock(const FILETIME& ft) {
+[[nodiscard]] std::chrono::system_clock::time_point filetimeToSystemClock(const FILETIME& ft) {
     // FILETIME is 100-nanosecond intervals since January 1, 1601
     // system_clock is typically since January 1, 1970
     constexpr int64_t kFileTimeToUnixEpoch = 116444736000000000LL;
@@ -70,7 +70,7 @@ bool isImageExtension(std::wstring_view ext) noexcept {
     if (ext.empty())
         return false;
 
-    std::wstring lower_ext = to_lower(ext);
+    std::wstring lower_ext = toLower(ext);
     for (const auto& image_ext : kImageExtensions) {
         if (lower_ext == image_ext) {
             return true;
@@ -83,7 +83,7 @@ bool isArchiveExtension(std::wstring_view ext) noexcept {
     if (ext.empty())
         return false;
 
-    std::wstring lower_ext = to_lower(ext);
+    std::wstring lower_ext = toLower(ext);
     for (const auto& archive_ext : kArchiveExtensions) {
         if (lower_ext == archive_ext) {
             return true;
@@ -137,9 +137,9 @@ std::optional<FileMetadata> getFileMetadata(const std::filesystem::path& path) {
     metadata.size_bytes = size.QuadPart;
 
     // Times
-    metadata.created_time = filetime_to_system_clock(data.ftCreationTime);
-    metadata.modified_time = filetime_to_system_clock(data.ftLastWriteTime);
-    metadata.accessed_time = filetime_to_system_clock(data.ftLastAccessTime);
+    metadata.created_time = filetimeToSystemClock(data.ftCreationTime);
+    metadata.modified_time = filetimeToSystemClock(data.ftLastWriteTime);
+    metadata.accessed_time = filetimeToSystemClock(data.ftLastAccessTime);
 
     return metadata;
 }

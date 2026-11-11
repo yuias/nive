@@ -15,7 +15,7 @@ namespace nive::fs {
 namespace {
 
 /// @brief Build null-terminated double-null terminated string for SHFileOperation
-[[nodiscard]] std::wstring build_file_list(std::span<const std::filesystem::path> paths) {
+[[nodiscard]] std::wstring buildFileList(std::span<const std::filesystem::path> paths) {
     std::wstring result;
 
     for (const auto& path : paths) {
@@ -28,7 +28,7 @@ namespace {
 }
 
 /// @brief Convert SHFileOperation error to TrashError
-[[nodiscard]] TrashError shfile_error_to_trash_error(int error) {
+[[nodiscard]] TrashError shfileErrorToTrashError(int error) {
     switch (error) {
     case 0:
         return TrashError::Success;
@@ -87,7 +87,7 @@ std::expected<void, TrashError> trashFile(const std::filesystem::path& path,
     int result = SHFileOperationW(&file_op);
 
     if (result != 0) {
-        return std::unexpected(shfile_error_to_trash_error(result));
+        return std::unexpected(shfileErrorToTrashError(result));
     }
 
     if (file_op.fAnyOperationsAborted) {
@@ -105,7 +105,7 @@ TrashResult trashFiles(std::span<const std::filesystem::path> paths, const Trash
     }
 
     // Build file list
-    std::wstring file_list = build_file_list(paths);
+    std::wstring file_list = buildFileList(paths);
 
     SHFILEOPSTRUCTW file_op = {};
     file_op.hwnd = nullptr;
@@ -133,7 +133,7 @@ TrashResult trashFiles(std::span<const std::filesystem::path> paths, const Trash
     int op_result = SHFileOperationW(&file_op);
 
     if (op_result != 0) {
-        result.error = shfile_error_to_trash_error(op_result);
+        result.error = shfileErrorToTrashError(op_result);
         // All files failed
         for (const auto& path : paths) {
             result.failed_files.push_back(path);
@@ -180,7 +180,7 @@ std::expected<void, TrashError> permanentDelete(const std::filesystem::path& pat
     int result = SHFileOperationW(&file_op);
 
     if (result != 0) {
-        return std::unexpected(shfile_error_to_trash_error(result));
+        return std::unexpected(shfileErrorToTrashError(result));
     }
 
     if (file_op.fAnyOperationsAborted) {
@@ -198,7 +198,7 @@ TrashResult permanentDeleteFiles(std::span<const std::filesystem::path> paths,
         return result;
     }
 
-    std::wstring file_list = build_file_list(paths);
+    std::wstring file_list = buildFileList(paths);
 
     SHFILEOPSTRUCTW file_op = {};
     file_op.hwnd = nullptr;
@@ -221,7 +221,7 @@ TrashResult permanentDeleteFiles(std::span<const std::filesystem::path> paths,
     int op_result = SHFileOperationW(&file_op);
 
     if (op_result != 0) {
-        result.error = shfile_error_to_trash_error(op_result);
+        result.error = shfileErrorToTrashError(op_result);
         for (const auto& path : paths) {
             result.failed_files.push_back(path);
         }

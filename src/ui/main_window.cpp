@@ -51,7 +51,7 @@ bool MainWindow::create(HINSTANCE hInstance) {
     WNDCLASSEXW wc = {};
     wc.cbSize = sizeof(WNDCLASSEXW);
     wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = WindowProc;
+    wc.lpfnWndProc = windowProc;
     wc.hInstance = hInstance;
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
@@ -212,7 +212,7 @@ void MainWindow::updateStatusBar() {
     SendMessageW(status_bar_, SB_SETTEXTW, 2, reinterpret_cast<LPARAM>(thumb_text.c_str()));
 }
 
-LRESULT CALLBACK MainWindow::WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK MainWindow::windowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     MainWindow* self;
 
     if (msg == WM_CREATE) {
@@ -379,7 +379,7 @@ LRESULT MainWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         dragging_hsplitter_ = false;
         break;
 
-    case WM_THUMBNAIL_READY:
+    case kWmThumbnailReady:
         App::instance().processThumbnailResults();
         return 0;
     }
@@ -650,9 +650,9 @@ void MainWindow::createChildControls() {
     file_list_->onItemActivated([](size_t index) {
         auto file = App::instance().state().fileAt(index);
         if (file) {
-            if (file->is_directory()) {
+            if (file->isDirectory()) {
                 App::instance().navigateTo(file->path);
-            } else if (file->is_image()) {
+            } else if (file->isImage()) {
                 auto vpath = file->virtual_path.value_or(archive::VirtualPath(file->path));
                 App::instance().openImage(vpath);
             }
@@ -715,9 +715,9 @@ void MainWindow::createChildControls() {
     grid_->onItemActivated([](size_t index) {
         auto file = App::instance().state().fileAt(index);
         if (file) {
-            if (file->is_directory()) {
+            if (file->isDirectory()) {
                 App::instance().navigateTo(file->path);
-            } else if (file->is_image()) {
+            } else if (file->isImage()) {
                 auto vpath = file->virtual_path.value_or(archive::VirtualPath(file->path));
                 App::instance().openImage(vpath);
             }
@@ -756,9 +756,9 @@ void MainWindow::createChildControls() {
         if (result) {
             App::instance().refresh();
         } else {
-            auto msg = std::wstring(L"Failed to rename: ") +
-                       std::wstring(to_string(result.error()).begin(),
-                                    to_string(result.error()).end());
+            auto msg =
+                std::wstring(L"Failed to rename: ") +
+                std::wstring(toString(result.error()).begin(), toString(result.error()).end());
             MessageBoxW(hwnd_, msg.c_str(), L"Error", MB_OK | MB_ICONERROR);
         }
     });

@@ -16,7 +16,7 @@ namespace nive::archive {
 namespace {
 
 /// @brief Generate random filename for temp file
-[[nodiscard]] std::wstring generate_temp_filename(const std::wstring& extension) {
+[[nodiscard]] std::wstring generateTempFilename(const std::wstring& extension) {
     static std::random_device rd;
     static std::mt19937 gen(rd());
     static std::uniform_int_distribution<uint32_t> dist;
@@ -26,7 +26,7 @@ namespace {
 }
 
 /// @brief Get system temp directory
-[[nodiscard]] std::filesystem::path get_system_temp_dir() {
+[[nodiscard]] std::filesystem::path getSystemTempDir() {
     wchar_t temp_path[MAX_PATH];
     if (GetTempPathW(MAX_PATH, temp_path) > 0) {
         return std::filesystem::path(temp_path) / L"nive";
@@ -38,7 +38,7 @@ namespace {
 
 ArchiveManager::ArchiveManager(ArchiveManagerConfig config) : config_(std::move(config)) {
     if (config_.temp_dir.empty()) {
-        config_.temp_dir = get_system_temp_dir();
+        config_.temp_dir = getSystemTempDir();
     }
 }
 
@@ -60,7 +60,7 @@ std::expected<ArchiveInfo, ArchiveError> ArchiveManager::open(const std::filesys
     auto reader_result = getReader(path);
     if (!reader_result) {
         LOG_ERROR("Failed to open archive: {} ({})", pathToUtf8(path),
-                  to_string(reader_result.error()));
+                  toString(reader_result.error()));
         return std::unexpected(reader_result.error());
     }
 
@@ -68,7 +68,7 @@ std::expected<ArchiveInfo, ArchiveError> ArchiveManager::open(const std::filesys
 }
 
 bool ArchiveManager::isArchive(const std::filesystem::path& path) const noexcept {
-    return is_supported_archive(path);
+    return isSupportedArchive(path);
 }
 
 std::expected<std::vector<ArchiveEntry>, ArchiveError>
@@ -92,7 +92,7 @@ ArchiveManager::getImageEntries(const std::filesystem::path& archive_path) {
 
     std::vector<ArchiveEntry> image_entries;
     for (auto& entry : *entries_result) {
-        if (entry.is_image()) {
+        if (entry.isImage()) {
             image_entries.push_back(std::move(entry));
         }
     }
@@ -109,23 +109,23 @@ ArchiveManager::getImageEntries(const std::filesystem::path& archive_path) {
 
 std::expected<std::vector<uint8_t>, ArchiveError>
 ArchiveManager::extractToMemory(const VirtualPath& virtual_path) {
-    if (!virtual_path.is_in_archive()) {
+    if (!virtual_path.isInArchive()) {
         return std::unexpected(ArchiveError::InternalError);
     }
 
     std::lock_guard lock(mutex_);
 
-    auto reader_result = getReader(virtual_path.archive_path());
+    auto reader_result = getReader(virtual_path.archivePath());
     if (!reader_result) {
         return std::unexpected(reader_result.error());
     }
 
-    return reader_result.value()->extractToMemory(virtual_path.internal_path());
+    return reader_result.value()->extractToMemory(virtual_path.internalPath());
 }
 
 std::expected<std::filesystem::path, ArchiveError>
 ArchiveManager::extractToTemp(const VirtualPath& virtual_path) {
-    if (!virtual_path.is_in_archive()) {
+    if (!virtual_path.isInArchive()) {
         return std::unexpected(ArchiveError::InternalError);
     }
 
@@ -136,7 +136,7 @@ ArchiveManager::extractToTemp(const VirtualPath& virtual_path) {
         return std::unexpected(ArchiveError::IoError);
     }
 
-    auto temp_path = config_.temp_dir / generate_temp_filename(virtual_path.extension());
+    auto temp_path = config_.temp_dir / generateTempFilename(virtual_path.extension());
 
     // Extract to temp file
     auto result = extractToFile(virtual_path, temp_path);
@@ -157,18 +157,18 @@ std::expected<void, ArchiveError>
 ArchiveManager::extractToFile(const VirtualPath& virtual_path,
                               const std::filesystem::path& dest_path,
                               ExtractProgressCallback progress) {
-    if (!virtual_path.is_in_archive()) {
+    if (!virtual_path.isInArchive()) {
         return std::unexpected(ArchiveError::InternalError);
     }
 
     std::lock_guard lock(mutex_);
 
-    auto reader_result = getReader(virtual_path.archive_path());
+    auto reader_result = getReader(virtual_path.archivePath());
     if (!reader_result) {
         return std::unexpected(reader_result.error());
     }
 
-    return reader_result.value()->extractToFile(virtual_path.internal_path(), dest_path, progress);
+    return reader_result.value()->extractToFile(virtual_path.internalPath(), dest_path, progress);
 }
 
 std::expected<void, ArchiveError>

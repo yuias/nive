@@ -30,13 +30,13 @@ struct ThumbnailSource {
     std::optional<std::vector<uint8_t>> memory_data;  // For archive contents
 
     /// @brief Create source from file path
-    static ThumbnailSource from_file(const std::filesystem::path& path) {
+    static ThumbnailSource fromFile(const std::filesystem::path& path) {
         return ThumbnailSource{.path = path, .memory_data = std::nullopt};
     }
 
     /// @brief Create source from memory data (e.g., extracted from archive)
-    static ThumbnailSource from_memory(const std::filesystem::path& virtual_path,
-                                       std::vector<uint8_t> data) {
+    static ThumbnailSource fromMemory(const std::filesystem::path& virtual_path,
+                                      std::vector<uint8_t> data) {
         return ThumbnailSource{.path = virtual_path, .memory_data = std::move(data)};
     }
 };

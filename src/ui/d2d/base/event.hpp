@@ -47,16 +47,16 @@ struct Event {
 /// @brief Mouse event
 struct MouseEvent : Event {
     Point position;        // Position relative to component
-    Point screenPosition;  // Position in screen coordinates
+    Point screen_position;  // Position in screen coordinates
     MouseButton button = MouseButton::None;
     Modifiers modifiers = Modifiers::None;
-    int clickCount = 0;  // 1 = single click, 2 = double click
-    int wheelDelta = 0;  // Mouse wheel delta (positive = up)
+    int click_count = 0;  // 1 = single click, 2 = double click
+    int wheel_delta = 0;  // Mouse wheel delta (positive = up)
 };
 
 /// @brief Key event
 struct KeyEvent : Event {
-    uint32_t keyCode = 0;   // Virtual key code
+    uint32_t key_code = 0;  // Virtual key code
     wchar_t character = 0;  // Character for WM_CHAR
     Modifiers modifiers = Modifiers::None;
     bool repeat = false;  // Key repeat from held key
@@ -70,7 +70,7 @@ struct FocusEvent : Event {
 /// @brief State change event for components that track state
 struct StateChangeEvent : Event {
     bool checked = false;    // For checkbox/radio
-    int selectedIndex = -1;  // For lists, combo boxes
+    int selected_index = -1;  // For lists, combo boxes
 };
 
 /// @brief Text change event

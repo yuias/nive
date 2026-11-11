@@ -60,7 +60,7 @@ public:
     /// @param height Image height in pixels
     /// @param format Pixel format
     DecodedImage(uint32_t width, uint32_t height, PixelFormat format)
-        : width_(width), height_(height), format_(format), stride_(calculate_stride(width, format)),
+        : width_(width), height_(height), format_(format), stride_(calculateStride(width, format)),
           pixels_(static_cast<size_t>(stride_) * height) {}
 
     /// @brief Construct image with existing pixel data (takes ownership)
@@ -134,7 +134,7 @@ public:
 
 private:
     /// @brief Calculate stride (row pitch) with 4-byte alignment
-    [[nodiscard]] static uint32_t calculate_stride(uint32_t width, PixelFormat format) noexcept {
+    [[nodiscard]] static uint32_t calculateStride(uint32_t width, PixelFormat format) noexcept {
         uint32_t bpp = bytesPerPixel(format);
         uint32_t row_bytes = width * bpp;
         // Align to 4 bytes (DWORD alignment for Windows GDI)

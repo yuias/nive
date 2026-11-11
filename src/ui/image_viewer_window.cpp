@@ -47,7 +47,7 @@ bool ImageViewerWindow::create(HINSTANCE hInstance) {
     if (!GetClassInfoExW(hInstance, kWindowClass, &wc)) {
         wc.cbSize = sizeof(WNDCLASSEXW);
         wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
-        wc.lpfnWndProc = WindowProc;
+        wc.lpfnWndProc = windowProc;
         wc.hInstance = hInstance;
         wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
         wc.hbrBackground = nullptr;  // D2D handles painting
@@ -154,7 +154,7 @@ void ImageViewerWindow::setImage(const archive::VirtualPath& path) {
     std::expected<image::DecodedImage, image::DecodeError> result =
         std::unexpected(image::DecodeError::UnsupportedFormat);
 
-    if (path.is_in_archive()) {
+    if (path.isInArchive()) {
         // Load from archive
         auto* archive_mgr = App::instance().archive();
         if (!archive_mgr) {
@@ -188,14 +188,14 @@ void ImageViewerWindow::setImage(const archive::VirtualPath& path) {
             }
         }
     } else {
-        std::string ext = pathToUtf8(path.archive_path().extension());
+        std::string ext = pathToUtf8(path.archivePath().extension());
         std::transform(ext.begin(), ext.end(), ext.begin(), [](char c) {
             return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         });
 
         // Try plugin decode first (read file into memory)
         if (plugin_mgr && plugin_mgr->supportsExtension(ext)) {
-            std::ifstream file(path.archive_path(), std::ios::binary | std::ios::ate);
+            std::ifstream file(path.archivePath(), std::ios::binary | std::ios::ate);
             if (file) {
                 auto file_size = file.tellg();
                 file.seekg(0, std::ios::beg);
@@ -213,7 +213,7 @@ void ImageViewerWindow::setImage(const archive::VirtualPath& path) {
         if (!result) {
             image::WicDecoder decoder;
             if (decoder.isAvailable()) {
-                result = decoder.decode(path.archive_path());
+                result = decoder.decode(path.archivePath());
             }
         }
     }
@@ -374,7 +374,7 @@ void ImageViewerWindow::saveState(config::Settings& settings) const {
     settings.viewer_display_mode = display_mode_;
 }
 
-LRESULT CALLBACK ImageViewerWindow::WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK ImageViewerWindow::windowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     ImageViewerWindow* self = nullptr;
 
     if (msg == WM_NCCREATE) {
@@ -766,7 +766,7 @@ void ImageViewerWindow::updateTitle() {
         size_t total_images = 0;
         auto files = App::instance().state().files();
         for (size_t i = 0; i < files.size(); ++i) {
-            if (files[i].is_image()) {
+            if (files[i].isImage()) {
                 ++total_images;
                 if (files[i].name == filename) {
                     current_index = total_images;
@@ -945,11 +945,11 @@ void ImageViewerWindow::onCommand(WORD id) {
 }
 
 void ImageViewerWindow::deleteCurrentImage() {
-    if (current_path_.empty() || current_path_.is_in_archive()) {
+    if (current_path_.empty() || current_path_.isInArchive()) {
         return;
     }
 
-    auto file_path = current_path_.archive_path();
+    auto file_path = current_path_.archivePath();
 
     // Determine next image to show before deletion
     auto files = App::instance().state().files();
@@ -967,7 +967,7 @@ void ImageViewerWindow::deleteCurrentImage() {
     if (current_idx) {
         // Look forward for next image
         for (size_t i = *current_idx + 1; i < files.size(); ++i) {
-            if (files[i].is_image()) {
+            if (files[i].isImage()) {
                 next_image =
                     files[i].virtual_path.value_or(archive::VirtualPath(files[i].path));
                 break;
@@ -976,7 +976,7 @@ void ImageViewerWindow::deleteCurrentImage() {
         // If no next, look backward for previous image
         if (!next_image) {
             for (size_t i = *current_idx; i > 0; --i) {
-                if (files[i - 1].is_image()) {
+                if (files[i - 1].isImage()) {
                     next_image =
                         files[i - 1].virtual_path.value_or(archive::VirtualPath(files[i - 1].path));
                     break;

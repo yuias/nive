@@ -661,7 +661,7 @@ bool D2DEditBox::onMouseDown(const MouseEvent& event) {
         if (parent_) {
             parent_->requestFocus(this);
         }
-        showContextMenu(event.screenPosition);
+        showContextMenu(event.screen_position);
         return true;
     }
 
@@ -676,7 +676,7 @@ bool D2DEditBox::onMouseDown(const MouseEvent& event) {
 
     size_t pos = hitTestPosition(event.position.x);
 
-    if (event.clickCount == 3) {
+    if (event.click_count == 3) {
         // Triple-click: select all
         selectAll();
         drag_mode_ = DragMode::Character;
@@ -684,7 +684,7 @@ bool D2DEditBox::onMouseDown(const MouseEvent& event) {
         return true;
     }
 
-    if (event.clickCount == 2 && filename_word_mode_) {
+    if (event.click_count == 2 && filename_word_mode_) {
         // Double-click in filename mode: select the stem or the extension,
         // split at the last '.' (Explorer-style). Leading-dot names (e.g.
         // ".gitignore") and dot-less names fall through to normal word logic.
@@ -703,7 +703,7 @@ bool D2DEditBox::onMouseDown(const MouseEvent& event) {
         }
     }
 
-    if (event.clickCount == 2) {
+    if (event.click_count == 2) {
         // Double-click: select word
         size_t word_start = findWordStart(pos);
         size_t word_end = findWordEnd(pos);
@@ -791,7 +791,7 @@ bool D2DEditBox::onKeyDown(const KeyEvent& event) {
     bool shift = hasModifier(event.modifiers, Modifiers::Shift);
     bool ctrl = hasModifier(event.modifiers, Modifiers::Ctrl);
 
-    switch (event.keyCode) {
+    switch (event.key_code) {
     case VK_LEFT:
         if (ctrl) {
             moveCaretToWord(false, shift);

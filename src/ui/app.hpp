@@ -25,7 +25,7 @@ class MainWindow;
 class ImageViewerWindow;
 
 // Custom window message for thumbnail completion
-constexpr UINT WM_THUMBNAIL_READY = WM_USER + 100;
+constexpr UINT kWmThumbnailReady = WM_USER + 100;
 
 /// @brief Application configuration
 struct AppConfig {

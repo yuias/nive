@@ -27,7 +27,7 @@ enum class HashError {
 };
 
 /// @brief Get string representation of hash error
-[[nodiscard]] constexpr std::string_view to_string(HashError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(HashError error) noexcept {
     switch (error) {
     case HashError::InitializationFailed:
         return "Hash initialization failed";

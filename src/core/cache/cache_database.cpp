@@ -21,7 +21,7 @@ namespace nive::cache {
 namespace {
 
 // Convert SQLite error to CacheError
-CacheError sqlite_to_cache_error(int rc) {
+CacheError sqliteToCacheError(int rc) {
     switch (rc) {
     case SQLITE_NOTFOUND:
         return CacheError::NotFound;
@@ -94,20 +94,20 @@ private:
 };
 
 // Schema version for cache invalidation
-constexpr int CURRENT_SCHEMA_VERSION = 2;  // v2: added zstd compression
+constexpr int kCurrentSchemaVersion = 2;  // v2: added zstd compression
 
 #ifdef NIVE_HAS_ZSTD
 // zstd magic bytes: 0x28 0xB5 0x2F 0xFD
-constexpr uint8_t ZSTD_MAGIC[] = {0x28, 0xB5, 0x2F, 0xFD};
+constexpr uint8_t kZstdMagic[] = {0x28, 0xB5, 0x2F, 0xFD};
 
-bool is_zstd_compressed(const std::vector<uint8_t>& data) {
+bool isZstdCompressed(const std::vector<uint8_t>& data) {
     if (data.size() < 4)
         return false;
-    return std::memcmp(data.data(), ZSTD_MAGIC, 4) == 0;
+    return std::memcmp(data.data(), kZstdMagic, 4) == 0;
 }
 
-std::expected<std::vector<uint8_t>, CacheError> compress_data(const std::vector<uint8_t>& data,
-                                                              int level) {
+std::expected<std::vector<uint8_t>, CacheError> compressData(const std::vector<uint8_t>& data,
+                                                             int level) {
     if (level <= 0 || data.empty()) {
         return data;  // No compression
     }
@@ -127,8 +127,8 @@ std::expected<std::vector<uint8_t>, CacheError> compress_data(const std::vector<
     return compressed;
 }
 
-std::expected<std::vector<uint8_t>, CacheError> decompress_data(const std::vector<uint8_t>& data) {
-    if (data.empty() || !is_zstd_compressed(data)) {
+std::expected<std::vector<uint8_t>, CacheError> decompressData(const std::vector<uint8_t>& data) {
+    if (data.empty() || !isZstdCompressed(data)) {
         return data;  // Not compressed or empty
     }
 
@@ -162,7 +162,7 @@ public:
     Impl(std::filesystem::path db_path, int compression_level)
         : db_path_(std::move(db_path)), compression_level_(compression_level), running_(true) {
         // Start async worker thread
-        worker_ = std::jthread([this](std::stop_token stop_token) { worker_thread(stop_token); });
+        worker_ = std::jthread([this](std::stop_token stop_token) { workerThread(stop_token); });
     }
 
     ~Impl() {
@@ -212,12 +212,12 @@ public:
         sqlite3_exec(db_, "PRAGMA temp_store=MEMORY;", nullptr, nullptr, nullptr);
 
         // Create tables
-        if (!create_tables()) {
+        if (!createTables()) {
             return false;
         }
 
         // Prepare statements
-        if (!prepare_statements()) {
+        if (!prepareStatements()) {
             return false;
         }
 
@@ -246,7 +246,7 @@ public:
                 return std::unexpected(CacheError::NotFound);
             }
             LOG_ERROR("SQLite get error: {} - {}", rc, sqlite3_errmsg(db_));
-            return std::unexpected(sqlite_to_cache_error(rc));
+            return std::unexpected(sqliteToCacheError(rc));
         }
 
         ThumbnailEntry entry;
@@ -282,7 +282,7 @@ public:
 
 #ifdef NIVE_HAS_ZSTD
             // Decompress if data is zstd compressed
-            auto decompressed = decompress_data(raw_data);
+            auto decompressed = decompressData(raw_data);
             if (!decompressed) {
                 return std::unexpected(decompressed.error());
             }
@@ -309,7 +309,7 @@ public:
             if (rc == SQLITE_DONE) {
                 return std::unexpected(CacheError::NotFound);
             }
-            return std::unexpected(sqlite_to_cache_error(rc));
+            return std::unexpected(sqliteToCacheError(rc));
         }
 
         ThumbnailMetadata metadata;
@@ -362,7 +362,7 @@ public:
 
 #ifdef NIVE_HAS_ZSTD
         // Compress data if compression is enabled
-        auto compressed = compress_data(entry.data, compression_level_);
+        auto compressed = compressData(entry.data, compression_level_);
         if (!compressed) {
             return std::unexpected(compressed.error());
         }
@@ -395,7 +395,7 @@ public:
         int rc = sqlite3_step(stmt_put_);
         if (rc != SQLITE_DONE) {
             LOG_ERROR("SQLite put error: {} - {}", rc, sqlite3_errmsg(db_));
-            return std::unexpected(sqlite_to_cache_error(rc));
+            return std::unexpected(sqliteToCacheError(rc));
         }
 
         return {};
@@ -412,7 +412,7 @@ public:
 
         int rc = sqlite3_step(stmt_remove_);
         if (rc != SQLITE_DONE) {
-            return std::unexpected(sqlite_to_cache_error(rc));
+            return std::unexpected(sqliteToCacheError(rc));
         }
 
         return {};
@@ -430,7 +430,7 @@ public:
 
         int rc = sqlite3_step(stmt_remove_older_than_);
         if (rc != SQLITE_DONE) {
-            return std::unexpected(sqlite_to_cache_error(rc));
+            return std::unexpected(sqliteToCacheError(rc));
         }
 
         return static_cast<uint64_t>(sqlite3_changes(db_));
@@ -522,7 +522,7 @@ public:
         stmt_clear_.reset();
         int rc = sqlite3_step(stmt_clear_);
         if (rc != SQLITE_DONE) {
-            return std::unexpected(sqlite_to_cache_error(rc));
+            return std::unexpected(sqliteToCacheError(rc));
         }
 
         return count;
@@ -536,7 +536,7 @@ public:
 
         int rc = sqlite3_exec(db_, "VACUUM;", nullptr, nullptr, nullptr);
         if (rc != SQLITE_OK) {
-            return std::unexpected(sqlite_to_cache_error(rc));
+            return std::unexpected(sqliteToCacheError(rc));
         }
 
         return {};
@@ -545,17 +545,17 @@ public:
     // Async operations
 
     void getAsync(const std::string& key, AsyncCallback<ThumbnailEntry> callback) {
-        enqueue_task([this, key, callback = std::move(callback)]() { callback(get(key)); });
+        enqueueTask([this, key, callback = std::move(callback)]() { callback(get(key)); });
     }
 
     void putAsync(ThumbnailEntry entry, AsyncCallback<void> callback) {
-        enqueue_task([this, entry = std::move(entry), callback = std::move(callback)]() {
+        enqueueTask([this, entry = std::move(entry), callback = std::move(callback)]() {
             callback(put(entry));
         });
     }
 
     void removeAsync(const std::string& key, AsyncCallback<void> callback) {
-        enqueue_task([this, key, callback = std::move(callback)]() { callback(remove(key)); });
+        enqueueTask([this, key, callback = std::move(callback)]() { callback(remove(key)); });
     }
 
 private:
@@ -566,9 +566,9 @@ private:
         return {};
     }
 
-    bool create_tables() {
+    bool createTables() {
         // Check schema version and migrate if needed
-        if (!check_and_migrate_schema()) {
+        if (!checkAndMigrateSchema()) {
             return false;
         }
 
@@ -603,7 +603,7 @@ private:
         return true;
     }
 
-    bool check_and_migrate_schema() {
+    bool checkAndMigrateSchema() {
         // Create schema_version table if not exists
         const char* create_version_table = R"(
             CREATE TABLE IF NOT EXISTS schema_version (
@@ -632,12 +632,12 @@ private:
             sqlite3_finalize(stmt);
         }
 
-        if (current_version == CURRENT_SCHEMA_VERSION) {
+        if (current_version == kCurrentSchemaVersion) {
             return true;  // No migration needed
         }
 
         LOG_INFO("Cache schema version {} -> {}, clearing old cache", current_version,
-                 CURRENT_SCHEMA_VERSION);
+                 kCurrentSchemaVersion);
 
         // Drop old thumbnails table if exists (cache invalidation)
         rc = sqlite3_exec(db_, "DROP TABLE IF EXISTS thumbnails;", nullptr, nullptr, &err_msg);
@@ -652,10 +652,10 @@ private:
         std::string version_sql;
         if (current_version == 0) {
             version_sql = "INSERT INTO schema_version (version) VALUES (" +
-                          std::to_string(CURRENT_SCHEMA_VERSION) + ");";
+                          std::to_string(kCurrentSchemaVersion) + ");";
         } else {
             version_sql =
-                "UPDATE schema_version SET version = " + std::to_string(CURRENT_SCHEMA_VERSION) +
+                "UPDATE schema_version SET version = " + std::to_string(kCurrentSchemaVersion) +
                 ";";
         }
         rc = sqlite3_exec(db_, version_sql.c_str(), nullptr, nullptr, &err_msg);
@@ -669,7 +669,7 @@ private:
         return true;
     }
 
-    bool prepare_statements() {
+    bool prepareStatements() {
         // Get full entry
         if (!stmt_get_.prepare(
                 db_,
@@ -739,7 +739,7 @@ private:
         return true;
     }
 
-    void enqueue_task(std::function<void()> task) {
+    void enqueueTask(std::function<void()> task) {
         {
             std::lock_guard lock(queue_mutex_);
             task_queue_.push(std::move(task));
@@ -747,7 +747,7 @@ private:
         cv_.notify_one();
     }
 
-    void worker_thread(std::stop_token stop_token) {
+    void workerThread(std::stop_token stop_token) {
         while (!stop_token.stop_requested() && running_) {
             std::function<void()> task;
 

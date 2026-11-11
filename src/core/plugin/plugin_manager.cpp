@@ -25,9 +25,9 @@ bool PluginManager::initialize() {
     }
 
     // Create plugins directory if it doesn't exist
-    if (!config_.pluginsDirectory.empty()) {
+    if (!config_.plugins_directory.empty()) {
         std::error_code ec;
-        std::filesystem::create_directories(config_.pluginsDirectory, ec);
+        std::filesystem::create_directories(config_.plugins_directory, ec);
     }
 
     initialized_ = true;
@@ -49,7 +49,7 @@ void PluginManager::shutdown() {
     std::lock_guard lock(mutex_);
 
     // Clear extension map
-    extensionMap_.clear();
+    extension_map_.clear();
 
     // Unload all plugins (destructors will handle shutdown)
     plugins_.clear();
@@ -65,12 +65,12 @@ size_t PluginManager::scanPlugins() {
 
     discovered_.clear();
 
-    if (config_.pluginsDirectory.empty() || !std::filesystem::exists(config_.pluginsDirectory)) {
+    if (config_.plugins_directory.empty() || !std::filesystem::exists(config_.plugins_directory)) {
         return 0;
     }
 
     std::error_code ec;
-    for (const auto& entry : std::filesystem::directory_iterator(config_.pluginsDirectory, ec)) {
+    for (const auto& entry : std::filesystem::directory_iterator(config_.plugins_directory, ec)) {
         if (entry.is_regular_file() && entry.path().extension() == L".dll") {
             discovered_.push_back(entry.path());
         }
@@ -108,7 +108,7 @@ bool PluginManager::loadPlugin(const std::filesystem::path& path) {
         for (size_t i = 0; i < info->extension_count; ++i) {
             if (info->supported_extensions[i]) {
                 std::string ext = info->supported_extensions[i];
-                extensionMap_[ext].push_back(name);
+                extension_map_[ext].push_back(name);
             }
         }
     }
@@ -128,12 +128,12 @@ bool PluginManager::unloadPlugin(const std::string& name) {
     }
 
     // Remove from extension map
-    for (auto& [ext, names] : extensionMap_) {
+    for (auto& [ext, names] : extension_map_) {
         std::erase(names, name);
     }
 
     // Remove empty extension entries
-    std::erase_if(extensionMap_, [](const auto& pair) { return pair.second.empty(); });
+    std::erase_if(extension_map_, [](const auto& pair) { return pair.second.empty(); });
 
     // Unload (destructor handles cleanup)
     plugins_.erase(it);
@@ -165,7 +165,7 @@ std::vector<PluginInfo> PluginManager::listPlugins() const {
 
     // Add loaded plugins
     for (const auto& [name, loader] : plugins_) {
-        result.push_back(make_plugin_info(*loader));
+        result.push_back(makePluginInfo(*loader));
     }
 
     // Add discovered but not loaded plugins
@@ -195,7 +195,7 @@ std::vector<PluginInfo> PluginManager::loadedPlugins() const {
 
     std::vector<PluginInfo> result;
     for (const auto& [name, loader] : plugins_) {
-        result.push_back(make_plugin_info(*loader));
+        result.push_back(makePluginInfo(*loader));
     }
 
     return result;
@@ -210,8 +210,8 @@ std::vector<std::string> PluginManager::findDecoders(const std::string& extensio
         return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     });
 
-    auto it = extensionMap_.find(ext);
-    if (it != extensionMap_.end()) {
+    auto it = extension_map_.find(ext);
+    if (it != extension_map_.end()) {
         return it->second;
     }
 
@@ -229,8 +229,8 @@ std::optional<image::DecodedImage> PluginManager::decode(const uint8_t* data, si
     });
 
     std::vector<std::string> decoders;
-    auto map_it = extensionMap_.find(ext);
-    if (map_it != extensionMap_.end()) {
+    auto map_it = extension_map_.find(ext);
+    if (map_it != extension_map_.end()) {
         decoders = map_it->second;
     }
 
@@ -276,7 +276,7 @@ bool PluginManager::supportsExtension(const std::string& extension) const {
         return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     });
 
-    if (extensionMap_.contains(ext)) {
+    if (extension_map_.contains(ext)) {
         return true;
     }
 
@@ -295,16 +295,16 @@ size_t PluginManager::loadedCount() const {
     return plugins_.size();
 }
 
-void PluginManager::set_plugins_directory(const std::filesystem::path& path) {
+void PluginManager::setPluginsDirectory(const std::filesystem::path& path) {
     std::lock_guard lock(mutex_);
-    config_.pluginsDirectory = path;
+    config_.plugins_directory = path;
 
     if (initialized_) {
         scanPlugins();
     }
 }
 
-PluginInfo PluginManager::make_plugin_info(const PluginLoader& loader) const {
+PluginInfo PluginManager::makePluginInfo(const PluginLoader& loader) const {
     PluginInfo info;
     info.path = loader.path();
     info.loaded = true;

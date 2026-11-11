@@ -188,7 +188,7 @@ bool D2DCheckBox::onKeyDown(const KeyEvent& event) {
         return false;
     }
 
-    if (event.keyCode == VK_SPACE) {
+    if (event.key_code == VK_SPACE) {
         toggle();
         return true;
     }

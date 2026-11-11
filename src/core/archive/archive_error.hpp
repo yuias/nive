@@ -25,7 +25,7 @@ enum class ArchiveError {
 };
 
 /// @brief Convert error to string
-[[nodiscard]] constexpr std::string_view to_string(ArchiveError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(ArchiveError error) noexcept {
     switch (error) {
     case ArchiveError::NotFound:
         return "Archive not found";
@@ -57,7 +57,7 @@ enum class ArchiveError {
 }
 
 /// @brief Get user-friendly error message
-[[nodiscard]] inline std::wstring get_error_message(ArchiveError error) {
+[[nodiscard]] inline std::wstring getErrorMessage(ArchiveError error) {
     switch (error) {
     case ArchiveError::DllNotFound:
         return L"7z.dll was not found. Please install 7-Zip from https://www.7-zip.org/ "
@@ -80,7 +80,7 @@ enum class ArchiveError {
         return L"This archive format is not supported.";
 
     default:
-        return std::wstring(to_string(error).begin(), to_string(error).end());
+        return std::wstring(toString(error).begin(), toString(error).end());
     }
 }
 

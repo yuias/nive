@@ -21,7 +21,7 @@ enum class CacheError {
 };
 
 /// @brief Get string representation of cache error
-[[nodiscard]] constexpr std::string_view to_string(CacheError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(CacheError error) noexcept {
     switch (error) {
     case CacheError::NotFound:
         return "Cache entry not found";

@@ -322,7 +322,7 @@ bool D2DComboBox::onKeyDown(const KeyEvent& event) {
     }
 
     if (dropdown_open_) {
-        switch (event.keyCode) {
+        switch (event.key_code) {
         case VK_UP:
             if (hovered_item_ > 0) {
                 setHoveredItem(hovered_item_ - 1);
@@ -365,7 +365,7 @@ bool D2DComboBox::onKeyDown(const KeyEvent& event) {
         }
     } else {
         // Dropdown closed
-        switch (event.keyCode) {
+        switch (event.key_code) {
         case VK_SPACE:
         case VK_DOWN:
         case VK_F4:

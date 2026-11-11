@@ -78,7 +78,7 @@ public:
         return BCRYPT_SUCCESS(status);
     }
 
-    [[nodiscard]] bool hash_data(const uint8_t* data, size_t size) {
+    [[nodiscard]] bool hashData(const uint8_t* data, size_t size) {
         NTSTATUS status =
             BCryptHashData(handle_, const_cast<PUCHAR>(data), static_cast<ULONG>(size), 0);
         return BCRYPT_SUCCESS(status);
@@ -125,7 +125,7 @@ std::expected<Sha256Hash, HashError> sha256(std::span<const uint8_t> data) {
     }
 
     // Hash the data
-    if (!hash.hash_data(data.data(), data.size())) {
+    if (!hash.hashData(data.data(), data.size())) {
         return std::unexpected(HashError::ComputationFailed);
     }
 

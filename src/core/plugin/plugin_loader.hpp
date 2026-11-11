@@ -24,7 +24,7 @@ enum class LoadError {
 };
 
 /// @brief Get string representation of LoadError
-[[nodiscard]] constexpr std::string_view to_string(LoadError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(LoadError error) noexcept {
     switch (error) {
     case LoadError::FileNotFound:
         return "Plugin file not found";

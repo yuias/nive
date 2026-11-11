@@ -39,7 +39,7 @@ VirtualPath VirtualPath::parse(const std::wstring& path_string) {
 }
 
 std::wstring VirtualPath::filename() const {
-    if (is_in_archive()) {
+    if (isInArchive()) {
         // Get last component of internal path
         auto pos = internal_path_.find_last_of(L"/\\");
         if (pos == std::wstring::npos) {
@@ -59,8 +59,8 @@ std::wstring VirtualPath::extension() const {
     return name.substr(pos);
 }
 
-VirtualPath VirtualPath::parent_path() const {
-    if (is_in_archive()) {
+VirtualPath VirtualPath::parentPath() const {
+    if (isInArchive()) {
         auto pos = internal_path_.find_last_of(L"/\\");
         if (pos == std::wstring::npos) {
             // No more internal path - return archive root
@@ -77,8 +77,8 @@ VirtualPath VirtualPath::parent_path() const {
     return VirtualPath(parent);
 }
 
-std::wstring VirtualPath::to_string() const {
-    if (is_in_archive()) {
+std::wstring VirtualPath::toString() const {
+    if (isInArchive()) {
         return archive_path_.wstring() + kVirtualPathSeparator + internal_path_;
     }
     return archive_path_.wstring();
@@ -96,19 +96,19 @@ bool VirtualPath::operator<(const VirtualPath& other) const noexcept {
 }
 
 VirtualPath operator/(const VirtualPath& parent, const std::wstring& child) {
-    if (parent.is_in_archive() || parent.internal_path().empty()) {
+    if (parent.isInArchive() || parent.internalPath().empty()) {
         // Append to internal path
         std::wstring new_internal;
-        if (!parent.internal_path().empty()) {
-            new_internal = parent.internal_path() + L"/" + child;
+        if (!parent.internalPath().empty()) {
+            new_internal = parent.internalPath() + L"/" + child;
         } else {
             new_internal = child;
         }
-        return VirtualPath(parent.archive_path(), new_internal);
+        return VirtualPath(parent.archivePath(), new_internal);
     }
 
     // Regular filesystem path
-    return VirtualPath(parent.archive_path() / child);
+    return VirtualPath(parent.archivePath() / child);
 }
 
 }  // namespace nive::archive

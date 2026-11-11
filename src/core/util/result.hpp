@@ -49,10 +49,10 @@ public:
     /// @brief Format error information as string
     [[nodiscard]] std::string format() const {
         if (message_.empty()) {
-            return std::format("{} at {}:{}", to_string(code_), location_.file_name(),
+            return std::format("{} at {}:{}", toString(code_), location_.file_name(),
                                location_.line());
         }
-        return std::format("{}: {} at {}:{}", to_string(code_), message_, location_.file_name(),
+        return std::format("{}: {} at {}:{}", toString(code_), message_, location_.file_name(),
                            location_.line());
     }
 
@@ -71,7 +71,7 @@ template <typename E>
 logAndReturn(E error, [[maybe_unused]] std::string_view context = "",
              [[maybe_unused]] std::source_location loc = std::source_location::current()) {
     // TODO: Integrate with spdlog when available
-    // spdlog::error("[{}:{}] {}: {}", loc.file_name(), loc.line(), context, to_string(error));
+    // spdlog::error("[{}:{}] {}: {}", loc.file_name(), loc.line(), context, toString(error));
     return std::unexpected(error);
 }
 

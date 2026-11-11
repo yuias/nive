@@ -23,7 +23,7 @@ enum class FileType {
 };
 
 /// @brief Convert file type to string
-[[nodiscard]] constexpr std::string_view to_string(FileType type) noexcept {
+[[nodiscard]] constexpr std::string_view toString(FileType type) noexcept {
     switch (type) {
     case FileType::Image:
         return "Image";
@@ -67,26 +67,26 @@ struct FileMetadata {
     std::optional<archive::VirtualPath> virtual_path;
 
     /// @brief Check if file is an image
-    [[nodiscard]] bool is_image() const noexcept { return type == FileType::Image; }
+    [[nodiscard]] bool isImage() const noexcept { return type == FileType::Image; }
 
     /// @brief Check if file is an archive
-    [[nodiscard]] bool is_archive() const noexcept { return type == FileType::Archive; }
+    [[nodiscard]] bool isArchive() const noexcept { return type == FileType::Archive; }
 
     /// @brief Check if this is a directory
-    [[nodiscard]] bool is_directory() const noexcept {
+    [[nodiscard]] bool isDirectory() const noexcept {
         return type == FileType::Directory || attributes.is_directory;
     }
 
     /// @brief Check if file is inside an archive
-    [[nodiscard]] bool is_in_archive() const noexcept {
-        return virtual_path.has_value() && virtual_path->is_in_archive();
+    [[nodiscard]] bool isInArchive() const noexcept {
+        return virtual_path.has_value() && virtual_path->isInArchive();
     }
 
     /// @brief Get unique identifier for this file (used for thumbnail keying)
     /// Returns virtual path string for archive contents, filesystem path otherwise
     [[nodiscard]] std::wstring sourceIdentifier() const {
-        if (is_in_archive()) {
-            return virtual_path->to_string();
+        if (isInArchive()) {
+            return virtual_path->toString();
         }
         return path.wstring();
     }

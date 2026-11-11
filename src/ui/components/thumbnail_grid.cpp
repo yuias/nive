@@ -42,7 +42,7 @@ bool ThumbnailGrid::create(HWND parent, HINSTANCE hInstance, int id) {
         WNDCLASSEXW wc = {};
         wc.cbSize = sizeof(wc);
         wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
-        wc.lpfnWndProc = WindowProc;
+        wc.lpfnWndProc = windowProc;
         wc.hInstance = hInstance;
         wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
         wc.hbrBackground = nullptr;  // D2D handles painting
@@ -238,7 +238,7 @@ void ThumbnailGrid::refresh() {
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
-LRESULT CALLBACK ThumbnailGrid::WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+LRESULT CALLBACK ThumbnailGrid::windowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     ThumbnailGrid* self;
 
     if (msg == WM_CREATE) {
@@ -302,7 +302,7 @@ LRESULT ThumbnailGrid::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
 
             // Start delayed inline edit timer if click was on text area
             if (!isInlineEditing() && deferred_idx < items_.size() &&
-                !items_[deferred_idx].is_in_archive()) {
+                !items_[deferred_idx].isInArchive()) {
                 D2D1_RECT_F text_rect = getTextRect(deferred_idx);
                 float fx = static_cast<float>(GET_X_LPARAM(lParam));
                 float fy = static_cast<float>(GET_Y_LPARAM(lParam));
@@ -373,7 +373,7 @@ LRESULT ThumbnailGrid::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
             pending_inline_edit_index_ = SIZE_MAX;
             // Verify conditions: still focused, selected, same item, not in archive
             if (idx < items_.size() && idx == focused_index_ && selected_[idx] &&
-                !items_[idx].is_in_archive()) {
+                !items_[idx].isInArchive()) {
                 beginInlineEdit(idx);
             }
             return 0;
@@ -476,7 +476,7 @@ void ThumbnailGrid::onPaint() {
                            D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
         } else {
             rt->FillRectangle(thumb_area, placeholder_brush_.Get());
-            if (i < 3 && item.is_image()) {
+            if (i < 3 && item.isImage()) {
                 LOG_TRACE("  Item {} thumbnail not found in map", i);
             }
         }
@@ -718,7 +718,7 @@ void ThumbnailGrid::showContextMenu(int x, int y, size_t index) {
         break;
 
     case kCmdRename: {
-        if (index >= items_.size() || items_[index].is_in_archive()) {
+        if (index >= items_.size() || items_[index].isInArchive()) {
             break;
         }
         d2d::D2DRenameDialog dialog;
@@ -827,7 +827,7 @@ std::vector<std::filesystem::path> ThumbnailGrid::selectedFilePaths() const {
     std::vector<std::filesystem::path> paths;
 
     for (size_t i = 0; i < items_.size(); ++i) {
-        if (selected_[i] && !items_[i].is_in_archive()) {
+        if (selected_[i] && !items_[i].isInArchive()) {
             paths.push_back(items_[i].path);
         }
     }
@@ -852,7 +852,7 @@ void ThumbnailGrid::onKeydown(int vk) {
         }
         // Forward all other keys to editbox
         d2d::KeyEvent ke;
-        ke.keyCode = static_cast<uint32_t>(vk);
+        ke.key_code = static_cast<uint32_t>(vk);
         ke.modifiers = d2d::Modifiers::None;
         if (GetKeyState(VK_SHIFT) & 0x8000)
             ke.modifiers = ke.modifiers | d2d::Modifiers::Shift;
@@ -927,7 +927,7 @@ void ThumbnailGrid::onKeydown(int vk) {
 
     case VK_F2:
         if (focused_index_ != SIZE_MAX && focused_index_ < items_.size() &&
-            selected_[focused_index_] && !items_[focused_index_].is_in_archive()) {
+            selected_[focused_index_] && !items_[focused_index_].isInArchive()) {
             // Only allow F2 rename when exactly one item is selected
             auto sel = selectedIndices();
             if (sel.size() == 1) {
@@ -1055,7 +1055,7 @@ D2D1_RECT_F ThumbnailGrid::getTextRect(size_t index) const {
 }
 
 void ThumbnailGrid::beginInlineEdit(size_t index) {
-    if (index >= items_.size() || items_[index].is_in_archive()) {
+    if (index >= items_.size() || items_[index].isInArchive()) {
         return;
     }
     cancelPendingInlineEdit();
@@ -1164,9 +1164,9 @@ void ThumbnailGrid::requestVisibleThumbnails() {
 
         // Check if we already have thumbnail (use sourceIdentifier for keying)
         std::wstring key = item.sourceIdentifier();
-        if (item.is_image() && thumbnails_.find(key) == thumbnails_.end()) {
+        if (item.isImage() && thumbnails_.find(key) == thumbnails_.end()) {
             // Request using VirtualPath
-            if (item.is_in_archive() && item.virtual_path) {
+            if (item.isInArchive() && item.virtual_path) {
                 thumbnail_request_callback_(*item.virtual_path);
             } else {
                 thumbnail_request_callback_(archive::VirtualPath(item.path));

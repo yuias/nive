@@ -24,7 +24,7 @@ enum class ConfigError {
 };
 
 /// @brief Get string representation of ConfigError
-[[nodiscard]] constexpr std::string_view to_string(ConfigError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(ConfigError error) noexcept {
     switch (error) {
     case ConfigError::FileNotFound:
         return "Configuration file not found";

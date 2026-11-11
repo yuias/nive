@@ -274,9 +274,9 @@ bool D2DSpinEdit::onMouseWheel(const MouseEvent& event) {
         return false;
     }
 
-    if (event.wheelDelta > 0) {
+    if (event.wheel_delta > 0) {
         increment();
-    } else if (event.wheelDelta < 0) {
+    } else if (event.wheel_delta < 0) {
         decrement();
     }
     return true;
@@ -287,11 +287,11 @@ bool D2DSpinEdit::onKeyDown(const KeyEvent& event) {
         return false;
     }
 
-    if (event.keyCode == VK_UP) {
+    if (event.key_code == VK_UP) {
         increment();
         return true;
     }
-    if (event.keyCode == VK_DOWN) {
+    if (event.key_code == VK_DOWN) {
         decrement();
         return true;
     }

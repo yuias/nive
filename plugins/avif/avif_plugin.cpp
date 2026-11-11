@@ -9,7 +9,7 @@
 
 namespace {
 
-const char* kExtensions[] = {".avif"};
+const char* extensions[] = {".avif"};
 
 const NivePluginInfo kPluginInfo = {
     .api_version_major = NIVE_PLUGIN_API_VERSION_MAJOR,
@@ -18,7 +18,7 @@ const NivePluginInfo kPluginInfo = {
     .version = "1.0.0",
     .author = "yuinshielAs",
     .description = "AVIF image decoder powered by libavif",
-    .supported_extensions = kExtensions,
+    .supported_extensions = extensions,
     .extension_count = 1,
 };
 

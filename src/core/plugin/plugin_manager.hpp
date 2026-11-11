@@ -17,7 +17,7 @@ namespace nive::plugin {
 
 /// @brief Configuration for plugin manager
 struct PluginManagerConfig {
-    std::filesystem::path pluginsDirectory;  // Directory to scan for plugins
+    std::filesystem::path plugins_directory;  // Directory to scan for plugins
     bool auto_load = true;                   // Automatically load plugins on init
 };
 
@@ -104,15 +104,15 @@ public:
 
     /// @brief Get plugins directory
     [[nodiscard]] const std::filesystem::path& pluginsDirectory() const noexcept {
-        return config_.pluginsDirectory;
+        return config_.plugins_directory;
     }
 
     /// @brief Set plugins directory and rescan
-    void set_plugins_directory(const std::filesystem::path& path);
+    void setPluginsDirectory(const std::filesystem::path& path);
 
 private:
     /// @brief Create PluginInfo from loaded plugin
-    [[nodiscard]] PluginInfo make_plugin_info(const PluginLoader& loader) const;
+    [[nodiscard]] PluginInfo makePluginInfo(const PluginLoader& loader) const;
 
     /// @brief Convert NiveDecodedImage to DecodedImage
     [[nodiscard]] std::optional<image::DecodedImage>
@@ -128,7 +128,7 @@ private:
     std::vector<std::filesystem::path> discovered_;
 
     // Extension to plugin name mapping for quick lookup
-    std::unordered_map<std::string, std::vector<std::string>> extensionMap_;
+    std::unordered_map<std::string, std::vector<std::string>> extension_map_;
 
     bool initialized_ = false;
 };

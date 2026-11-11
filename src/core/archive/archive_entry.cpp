@@ -29,7 +29,7 @@ constexpr std::array<std::pair<std::wstring_view, ArchiveFormat>, 10> kArchiveFo
 constexpr std::array<std::wstring_view, 10> kImageExtensions = {
     L".jpg", L".jpeg", L".png", L".gif", L".bmp", L".tiff", L".tif", L".webp", L".avif", L".jxr"};
 
-[[nodiscard]] std::wstring to_lower(std::wstring_view str) {
+[[nodiscard]] std::wstring toLower(std::wstring_view str) {
     std::wstring result(str);
     std::transform(result.begin(), result.end(), result.begin(),
                    [](wchar_t c) { return static_cast<wchar_t>(::towlower(c)); });
@@ -38,8 +38,8 @@ constexpr std::array<std::wstring_view, 10> kImageExtensions = {
 
 }  // namespace
 
-ArchiveFormat detect_format(const std::filesystem::path& path) noexcept {
-    auto ext = to_lower(path.extension().wstring());
+ArchiveFormat detectFormat(const std::filesystem::path& path) noexcept {
+    auto ext = toLower(path.extension().wstring());
 
     for (const auto& [archive_ext, format] : kArchiveFormats) {
         if (ext == archive_ext) {
@@ -50,11 +50,11 @@ ArchiveFormat detect_format(const std::filesystem::path& path) noexcept {
     return ArchiveFormat::Unknown;
 }
 
-bool is_supported_archive(const std::filesystem::path& path) noexcept {
-    return detect_format(path) != ArchiveFormat::Unknown;
+bool isSupportedArchive(const std::filesystem::path& path) noexcept {
+    return detectFormat(path) != ArchiveFormat::Unknown;
 }
 
-std::wstring ArchiveEntry::parent_path() const {
+std::wstring ArchiveEntry::parentPath() const {
     auto pos = path.find_last_of(L"/\\");
     if (pos == std::wstring::npos) {
         return L"";
@@ -70,12 +70,12 @@ std::wstring ArchiveEntry::extension() const {
     return name.substr(pos);
 }
 
-bool ArchiveEntry::is_image() const noexcept {
+bool ArchiveEntry::isImage() const noexcept {
     if (is_directory) {
         return false;
     }
 
-    auto ext = to_lower(extension());
+    auto ext = toLower(extension());
     for (const auto& image_ext : kImageExtensions) {
         if (ext == image_ext) {
             return true;
@@ -84,7 +84,7 @@ bool ArchiveEntry::is_image() const noexcept {
     return false;
 }
 
-const ArchiveEntry* ArchiveInfo::find_entry(std::wstring_view entry_path) const {
+const ArchiveEntry* ArchiveInfo::findEntry(std::wstring_view entry_path) const {
     // Normalize path separators
     std::wstring normalized(entry_path);
     std::replace(normalized.begin(), normalized.end(), L'\\', L'/');
@@ -101,7 +101,7 @@ const ArchiveEntry* ArchiveInfo::find_entry(std::wstring_view entry_path) const 
 }
 
 std::vector<const ArchiveEntry*>
-ArchiveInfo::get_entries_in_directory(std::wstring_view dir_path) const {
+ArchiveInfo::getEntriesInDirectory(std::wstring_view dir_path) const {
     std::vector<const ArchiveEntry*> result;
 
     // Normalize directory path
@@ -114,7 +114,7 @@ ArchiveInfo::get_entries_in_directory(std::wstring_view dir_path) const {
     }
 
     for (const auto& entry : entries) {
-        std::wstring entry_parent = entry.parent_path();
+        std::wstring entry_parent = entry.parentPath();
         std::replace(entry_parent.begin(), entry_parent.end(), L'\\', L'/');
 
         if (entry_parent == normalized_dir) {
@@ -125,11 +125,11 @@ ArchiveInfo::get_entries_in_directory(std::wstring_view dir_path) const {
     return result;
 }
 
-std::vector<const ArchiveEntry*> ArchiveInfo::get_image_entries() const {
+std::vector<const ArchiveEntry*> ArchiveInfo::getImageEntries() const {
     std::vector<const ArchiveEntry*> result;
 
     for (const auto& entry : entries) {
-        if (entry.is_image()) {
+        if (entry.isImage()) {
             result.push_back(&entry);
         }
     }

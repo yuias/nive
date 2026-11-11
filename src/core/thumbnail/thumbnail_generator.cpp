@@ -64,7 +64,7 @@ RequestId ThumbnailGenerator::request(const std::filesystem::path& path, Thumbna
 
     ThumbnailRequest req{
         .id = id,
-        .source = ThumbnailSource::from_file(path),
+        .source = ThumbnailSource::fromFile(path),
         .target_size = size > 0 ? size : config_.default_thumbnail_size,
         .priority = priority,
         .callback = std::move(callback),
@@ -84,7 +84,7 @@ RequestId ThumbnailGenerator::requestFromMemory(const std::filesystem::path& vir
 
     ThumbnailRequest req{
         .id = id,
-        .source = ThumbnailSource::from_memory(virtual_path, std::move(data)),
+        .source = ThumbnailSource::fromMemory(virtual_path, std::move(data)),
         .target_size = size > 0 ? size : config_.default_thumbnail_size,
         .priority = priority,
         .callback = std::move(callback),
@@ -292,7 +292,7 @@ void ThumbnailGenerator::processRequest(ThumbnailRequest& request, image::WicDec
     }
 
     if (!decode_result) {
-        result.error = std::string(image::to_string(decode_result.error()));
+        result.error = std::string(image::toString(decode_result.error()));
         stats_.failed_requests.fetch_add(1, std::memory_order_relaxed);
     } else {
         // Store original dimensions for cache
@@ -319,7 +319,7 @@ void ThumbnailGenerator::processRequest(ThumbnailRequest& request, image::WicDec
             result.original_height = original_height;
             stats_.completed_requests.fetch_add(1, std::memory_order_relaxed);
         } else {
-            result.error = std::string(image::to_string(thumb_result.error()));
+            result.error = std::string(image::toString(thumb_result.error()));
             stats_.failed_requests.fetch_add(1, std::memory_order_relaxed);
         }
     }

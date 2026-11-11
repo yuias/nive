@@ -314,7 +314,7 @@ bool AppState::viewerNext() {
 
         // Find next image
         for (size_t i = *current_index + 1; i < files_.size(); ++i) {
-            if (files_[i].is_image()) {
+            if (files_[i].isImage()) {
                 next_image = files_[i].virtual_path.value_or(
                     archive::VirtualPath(files_[i].path));
                 break;
@@ -355,7 +355,7 @@ bool AppState::viewerPrevious() {
 
         // Find previous image
         for (size_t i = *current_index; i > 0; --i) {
-            if (files_[i - 1].is_image()) {
+            if (files_[i - 1].isImage()) {
                 prev_image = files_[i - 1].virtual_path.value_or(
                     archive::VirtualPath(files_[i - 1].path));
                 break;

@@ -28,7 +28,7 @@ enum class DecodeError {
 };
 
 /// @brief Get string representation of decode error
-[[nodiscard]] constexpr std::string_view to_string(DecodeError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(DecodeError error) noexcept {
     switch (error) {
     case DecodeError::FileNotFound:
         return "File not found";

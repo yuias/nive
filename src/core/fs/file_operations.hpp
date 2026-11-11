@@ -29,7 +29,7 @@ enum class FileOperationError {
 };
 
 /// @brief Convert error to string
-[[nodiscard]] constexpr std::string_view to_string(FileOperationError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(FileOperationError error) noexcept {
     switch (error) {
     case FileOperationError::NotFound:
         return "Not found";

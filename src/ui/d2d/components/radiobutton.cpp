@@ -202,17 +202,17 @@ bool D2DRadioButton::onKeyDown(const KeyEvent& event) {
         return false;
     }
 
-    if (event.keyCode == VK_SPACE) {
+    if (event.key_code == VK_SPACE) {
         select();
         return true;
     }
 
     // Arrow key navigation within the group
     if (group_) {
-        bool is_arrow = (event.keyCode == VK_UP || event.keyCode == VK_DOWN ||
-                         event.keyCode == VK_LEFT || event.keyCode == VK_RIGHT);
+        bool is_arrow = (event.key_code == VK_UP || event.key_code == VK_DOWN ||
+                         event.key_code == VK_LEFT || event.key_code == VK_RIGHT);
         if (is_arrow) {
-            bool forward = (event.keyCode == VK_DOWN || event.keyCode == VK_RIGHT);
+            bool forward = (event.key_code == VK_DOWN || event.key_code == VK_RIGHT);
             auto* next = group_->adjacentButton(this, forward);
             if (next) {
                 next->select();

@@ -229,7 +229,7 @@ bool D2DButton::onKeyDown(const KeyEvent& event) {
     }
 
     // Space or Enter activates the button
-    if (event.keyCode == VK_SPACE || event.keyCode == VK_RETURN) {
+    if (event.key_code == VK_SPACE || event.key_code == VK_RETURN) {
         if (on_click_) {
             on_click_();
         }

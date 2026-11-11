@@ -18,7 +18,7 @@ namespace nive::image {
 namespace {
 
 /// @brief Convert ScaleMode to WIC interpolation mode
-WICBitmapInterpolationMode to_wic_interpolation(ScaleMode mode) {
+WICBitmapInterpolationMode toWicInterpolation(ScaleMode mode) {
     switch (mode) {
     case ScaleMode::NearestNeighbor:
         return WICBitmapInterpolationModeNearestNeighbor;
@@ -36,7 +36,7 @@ WICBitmapInterpolationMode to_wic_interpolation(ScaleMode mode) {
 }
 
 /// @brief Convert PixelFormat to WIC format GUID
-const GUID& pixel_format_to_wic_guid(PixelFormat format) {
+const GUID& pixelFormatToWicGuid(PixelFormat format) {
     switch (format) {
     case PixelFormat::BGRA32:
         return GUID_WICPixelFormat32bppBGRA;
@@ -56,7 +56,7 @@ const GUID& pixel_format_to_wic_guid(PixelFormat format) {
 }
 
 /// @brief Get WIC factory (lazily initialized)
-IWICImagingFactory* get_wic_factory() {
+IWICImagingFactory* getWicFactory() {
     static ComPtr<IWICImagingFactory> factory = []() {
         ComPtr<IWICImagingFactory> f;
         CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&f));
@@ -148,7 +148,7 @@ std::expected<DecodedImage, DecodeError> scaleImage(const DecodedImage& source,
         return std::unexpected(DecodeError::InternalError);
     }
 
-    auto* factory = get_wic_factory();
+    auto* factory = getWicFactory();
     if (!factory) {
         return std::unexpected(DecodeError::DecoderNotAvailable);
     }
@@ -169,7 +169,7 @@ std::expected<DecodedImage, DecodeError> scaleImage(const DecodedImage& source,
     // Create bitmap from source data
     ComPtr<IWICBitmap> bitmap;
     HRESULT hr = factory->CreateBitmapFromMemory(
-        source.width(), source.height(), pixel_format_to_wic_guid(source.format()), source.stride(),
+        source.width(), source.height(), pixelFormatToWicGuid(source.format()), source.stride(),
         static_cast<UINT>(source.sizeBytes()), const_cast<BYTE*>(source.data()), &bitmap);
     if (FAILED(hr)) {
         return std::unexpected(DecodeError::InternalError);
@@ -183,7 +183,7 @@ std::expected<DecodedImage, DecodeError> scaleImage(const DecodedImage& source,
     }
 
     hr = scaler->Initialize(bitmap.Get(), actual_width, actual_height,
-                            to_wic_interpolation(options.mode));
+                            toWicInterpolation(options.mode));
     if (FAILED(hr)) {
         return std::unexpected(DecodeError::InternalError);
     }
@@ -195,7 +195,7 @@ std::expected<DecodedImage, DecodeError> scaleImage(const DecodedImage& source,
         return std::unexpected(DecodeError::InternalError);
     }
 
-    hr = converter->Initialize(scaler.Get(), pixel_format_to_wic_guid(options.output_format),
+    hr = converter->Initialize(scaler.Get(), pixelFormatToWicGuid(options.output_format),
                                WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
     if (FAILED(hr)) {
         return std::unexpected(DecodeError::InternalError);

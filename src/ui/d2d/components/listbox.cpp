@@ -384,7 +384,7 @@ bool D2DListBox::onMouseWheel(const MouseEvent& event) {
     }
 
     float scroll_amount = Style::itemHeight() * 3.0f;
-    scroll_offset_ -= static_cast<float>(event.wheelDelta) * scroll_amount;
+    scroll_offset_ -= static_cast<float>(event.wheel_delta) * scroll_amount;
     clampScrollOffset();
     invalidate();
     return true;
@@ -395,7 +395,7 @@ bool D2DListBox::onKeyDown(const KeyEvent& event) {
         return false;
     }
 
-    switch (event.keyCode) {
+    switch (event.key_code) {
     case VK_UP:
         if (selected_index_ > 0) {
             setSelectedIndex(selected_index_ - 1);

@@ -28,7 +28,7 @@ namespace nive::archive {
 namespace {
 
 /// @brief Search paths for 7z.dll
-std::optional<std::filesystem::path> find_7z_dll() {
+std::optional<std::filesystem::path> find7zDll() {
     // Search order:
     // 1. Application directory
     // 2. Program Files\7-Zip
@@ -76,7 +76,7 @@ std::optional<std::filesystem::path> find_7z_dll() {
 }
 
 /// @brief Normalize path separators to forward slash for consistent comparison
-std::wstring normalize_path_separators(std::wstring path) {
+std::wstring normalizePathSeparators(std::wstring path) {
     std::replace(path.begin(), path.end(), L'\\', L'/');
     return path;
 }
@@ -97,7 +97,7 @@ public:
             return std::unexpected(ArchiveError::NotFound);
         }
 
-        auto dll_path = find_7z_dll();
+        auto dll_path = find7zDll();
         if (!dll_path) {
             return std::unexpected(ArchiveError::DllNotFound);
         }
@@ -146,12 +146,12 @@ public:
         try {
             ArchiveInfo info;
             info.path = archive_path_;
-            info.format = detect_format(archive_path_);
+            info.format = detectFormat(archive_path_);
             info.is_encrypted = reader_->isEncrypted();
 
             for (const auto& item : *reader_) {
                 ArchiveEntry entry;
-                entry.path = normalize_path_separators(item.path());
+                entry.path = normalizePathSeparators(item.path());
                 entry.name = item.name();
                 entry.is_directory = item.isDir();
                 entry.is_encrypted = item.isEncrypted();
@@ -196,7 +196,7 @@ public:
             // Find item index by path (normalize separators for comparison)
             uint32_t found_index = UINT32_MAX;
             for (const auto& item : *reader_) {
-                if (normalize_path_separators(item.path()) == entry_path) {
+                if (normalizePathSeparators(item.path()) == entry_path) {
                     found_index = item.index();
                     break;
                 }
@@ -228,7 +228,7 @@ public:
             // Find item index by path (normalize separators for comparison)
             uint32_t found_index = UINT32_MAX;
             for (const auto& item : *reader_) {
-                if (normalize_path_separators(item.path()) == entry_path) {
+                if (normalizePathSeparators(item.path()) == entry_path) {
                     found_index = item.index();
                     break;
                 }
@@ -352,14 +352,14 @@ public:
 
 std::expected<std::unique_ptr<IArchiveReader>, ArchiveError> ArchiveReaderFactory::create() {
 #ifdef NIVE_HAS_BIT7Z
-    auto dll_path = find_7z_dll();
+    auto dll_path = find7zDll();
     if (!dll_path) {
         return std::unexpected(ArchiveError::DllNotFound);
     }
     return std::make_unique<Bit7zReader>();
 #else
     // bit7z not available - check if 7z.dll exists anyway
-    auto dll_path = find_7z_dll();
+    auto dll_path = find7zDll();
     if (!dll_path) {
         return std::unexpected(ArchiveError::DllNotFound);
     }
@@ -370,14 +370,14 @@ std::expected<std::unique_ptr<IArchiveReader>, ArchiveError> ArchiveReaderFactor
 
 bool ArchiveReaderFactory::isAvailable() noexcept {
 #ifdef NIVE_HAS_BIT7Z
-    return find_7z_dll().has_value();
+    return find7zDll().has_value();
 #else
     return false;
 #endif
 }
 
 std::optional<std::filesystem::path> ArchiveReaderFactory::getDllPath() noexcept {
-    return find_7z_dll();
+    return find7zDll();
 }
 
 }  // namespace nive::archive

@@ -20,7 +20,7 @@ namespace nive::config {
 namespace {
 
 // Helper to convert wstring to UTF-8 string
-std::string to_utf8(const std::wstring& wstr) {
+std::string toUtf8(const std::wstring& wstr) {
     if (wstr.empty())
         return {};
     int size_needed = WideCharToMultiByte(CP_UTF8, 0, wstr.data(), static_cast<int>(wstr.size()),
@@ -32,7 +32,7 @@ std::string to_utf8(const std::wstring& wstr) {
 }
 
 // Helper to convert UTF-8 string to wstring
-std::wstring from_utf8(const std::string& str) {
+std::wstring fromUtf8(const std::string& str) {
     if (str.empty())
         return {};
     int size_needed =
@@ -47,7 +47,7 @@ std::wstring from_utf8(const std::string& str) {
 
 // Helper to get optional value from toml table
 template <typename T>
-T get_or(const toml::table& tbl, std::string_view key, T default_value) {
+T getOr(const toml::table& tbl, std::string_view key, T default_value) {
     if (auto val = tbl[key].value<T>()) {
         return *val;
     }
@@ -56,50 +56,50 @@ T get_or(const toml::table& tbl, std::string_view key, T default_value) {
 
 // Helper to get optional nested value
 template <typename T>
-T get_nested_or(const toml::table& tbl, std::string_view section, std::string_view key,
-                T default_value) {
+T getNestedOr(const toml::table& tbl, std::string_view section, std::string_view key,
+              T default_value) {
     if (auto* section_tbl = tbl[section].as_table()) {
-        return get_or(*section_tbl, key, default_value);
+        return getOr(*section_tbl, key, default_value);
     }
     return default_value;
 }
 
-Settings parse_settings(const toml::table& tbl) {
+Settings parseSettings(const toml::table& tbl) {
     Settings settings;
 
     // Thumbnail settings
     if (auto* thumbnails = tbl["thumbnails"].as_table()) {
-        settings.thumbnails.stored_size = get_or(*thumbnails, "stored_size", 384);
-        settings.thumbnails.display_size = get_or(*thumbnails, "display_size", 128);
-        settings.thumbnails.buffer_count = get_or(*thumbnails, "buffer_count", 50);
-        settings.thumbnails.worker_count = get_or(*thumbnails, "worker_count", 4);
+        settings.thumbnails.stored_size = getOr(*thumbnails, "stored_size", 384);
+        settings.thumbnails.display_size = getOr(*thumbnails, "display_size", 128);
+        settings.thumbnails.buffer_count = getOr(*thumbnails, "buffer_count", 50);
+        settings.thumbnails.worker_count = getOr(*thumbnails, "worker_count", 4);
     }
 
     // Cache settings
     if (auto* cache = tbl["cache"].as_table()) {
-        auto location_str = get_or<std::string>(*cache, "location", "appdata");
+        auto location_str = getOr<std::string>(*cache, "location", "appdata");
         settings.cache.location = cacheLocationFromString(location_str);
 
         if (auto path_str = cache->get("custom_path")) {
             if (auto* str = path_str->as_string()) {
-                settings.cache.custom_path = from_utf8(str->get());
+                settings.cache.custom_path = fromUtf8(str->get());
             }
         }
 
         settings.cache.max_size_mb =
-            static_cast<uint64_t>(get_or(*cache, "max_size_mb", int64_t{500}));
+            static_cast<uint64_t>(getOr(*cache, "max_size_mb", int64_t{500}));
         settings.cache.max_entries =
-            static_cast<uint64_t>(get_or(*cache, "max_entries", int64_t{10000}));
-        settings.cache.compression_level = get_or(*cache, "compression_level", 3);
-        settings.cache.retention_enabled = get_or(*cache, "retention_enabled", false);
-        settings.cache.retention_days = get_or(*cache, "retention_days", 30);
+            static_cast<uint64_t>(getOr(*cache, "max_entries", int64_t{10000}));
+        settings.cache.compression_level = getOr(*cache, "compression_level", 3);
+        settings.cache.retention_enabled = getOr(*cache, "retention_enabled", false);
+        settings.cache.retention_days = getOr(*cache, "retention_days", 30);
     }
 
     // Sorting settings
     if (auto* sorting = tbl["sorting"].as_table()) {
-        auto method_str = get_or<std::string>(*sorting, "method", "natural");
+        auto method_str = getOr<std::string>(*sorting, "method", "natural");
         settings.sort.method = sortMethodFromString(method_str);
-        settings.sort.ascending = get_or(*sorting, "ascending", true);
+        settings.sort.ascending = getOr(*sorting, "ascending", true);
     }
 
     // Network shares
@@ -117,60 +117,60 @@ Settings parse_settings(const toml::table& tbl) {
 
     // Viewer settings
     if (auto* viewer = tbl["viewer"].as_table()) {
-        auto mode_str = get_or<std::string>(*viewer, "display_mode", "shrink");
+        auto mode_str = getOr<std::string>(*viewer, "display_mode", "shrink");
         settings.viewer_display_mode = displayModeFromString(mode_str);
     }
 
     // File operations
     if (auto* file_ops = tbl["file_operations"].as_table()) {
-        auto res_str = get_or<std::string>(*file_ops, "conflict_resolution", "ask");
+        auto res_str = getOr<std::string>(*file_ops, "conflict_resolution", "ask");
         settings.conflict_resolution = conflictResolutionFromString(res_str);
-        settings.confirm_delete = get_or(*file_ops, "confirm_delete", true);
-        settings.use_recycle_bin = get_or(*file_ops, "use_recycle_bin", true);
-        settings.show_hidden_files = get_or(*file_ops, "show_hidden_files", false);
-        settings.show_images_only = get_or(*file_ops, "show_images_only", true);
+        settings.confirm_delete = getOr(*file_ops, "confirm_delete", true);
+        settings.use_recycle_bin = getOr(*file_ops, "use_recycle_bin", true);
+        settings.show_hidden_files = getOr(*file_ops, "show_hidden_files", false);
+        settings.show_images_only = getOr(*file_ops, "show_images_only", true);
     }
 
     // Main window state
     if (auto* main_win = tbl["main_window"].as_table()) {
-        settings.main_window.x = get_or(*main_win, "x", 100);
-        settings.main_window.y = get_or(*main_win, "y", 100);
-        settings.main_window.width = get_or(*main_win, "width", 1280);
-        settings.main_window.height = get_or(*main_win, "height", 720);
-        settings.main_window.maximized = get_or(*main_win, "maximized", false);
-        settings.main_window.splitter_pos = get_or(*main_win, "splitter_pos", 250);
-        settings.main_window.hsplitter_pos = get_or(*main_win, "hsplitter_pos", 200);
+        settings.main_window.x = getOr(*main_win, "x", 100);
+        settings.main_window.y = getOr(*main_win, "y", 100);
+        settings.main_window.width = getOr(*main_win, "width", 1280);
+        settings.main_window.height = getOr(*main_win, "height", 720);
+        settings.main_window.maximized = getOr(*main_win, "maximized", false);
+        settings.main_window.splitter_pos = getOr(*main_win, "splitter_pos", 250);
+        settings.main_window.hsplitter_pos = getOr(*main_win, "hsplitter_pos", 200);
     }
 
     // File list column widths
     if (auto* columns = tbl["file_list_columns"].as_table()) {
-        settings.file_list_columns.name = static_cast<float>(get_or(*columns, "name", 200.0));
-        settings.file_list_columns.size = static_cast<float>(get_or(*columns, "size", 80.0));
-        settings.file_list_columns.date = static_cast<float>(get_or(*columns, "date", 120.0));
+        settings.file_list_columns.name = static_cast<float>(getOr(*columns, "name", 200.0));
+        settings.file_list_columns.size = static_cast<float>(getOr(*columns, "size", 80.0));
+        settings.file_list_columns.date = static_cast<float>(getOr(*columns, "date", 120.0));
         settings.file_list_columns.dimensions =
-            static_cast<float>(get_or(*columns, "dimensions", 100.0));
-        settings.file_list_columns.path = static_cast<float>(get_or(*columns, "path", 150.0));
+            static_cast<float>(getOr(*columns, "dimensions", 100.0));
+        settings.file_list_columns.path = static_cast<float>(getOr(*columns, "path", 150.0));
     }
 
     // Viewer window state
     if (auto* viewer_win = tbl["viewer_window"].as_table()) {
-        settings.viewer_window.x = get_or(*viewer_win, "x", 100);
-        settings.viewer_window.y = get_or(*viewer_win, "y", 100);
-        settings.viewer_window.width = get_or(*viewer_win, "width", 1280);
-        settings.viewer_window.height = get_or(*viewer_win, "height", 720);
-        settings.viewer_window.maximized = get_or(*viewer_win, "maximized", false);
-        settings.viewer_window.splitter_pos = get_or(*viewer_win, "splitter_pos", 250);
-        settings.viewer_window.hsplitter_pos = get_or(*viewer_win, "hsplitter_pos", 200);
+        settings.viewer_window.x = getOr(*viewer_win, "x", 100);
+        settings.viewer_window.y = getOr(*viewer_win, "y", 100);
+        settings.viewer_window.width = getOr(*viewer_win, "width", 1280);
+        settings.viewer_window.height = getOr(*viewer_win, "height", 720);
+        settings.viewer_window.maximized = getOr(*viewer_win, "maximized", false);
+        settings.viewer_window.splitter_pos = getOr(*viewer_win, "splitter_pos", 250);
+        settings.viewer_window.hsplitter_pos = getOr(*viewer_win, "hsplitter_pos", 200);
     }
 
     // Startup settings
     if (auto* startup = tbl["startup"].as_table()) {
-        auto dir_str = get_or<std::string>(*startup, "directory", "last_opened");
+        auto dir_str = getOr<std::string>(*startup, "directory", "last_opened");
         settings.startup_directory = startupDirectoryFromString(dir_str);
 
         if (auto path_str = startup->get("custom_path")) {
             if (auto* str = path_str->as_string()) {
-                settings.custom_startup_path = from_utf8(str->get());
+                settings.custom_startup_path = fromUtf8(str->get());
             }
         }
     }
@@ -179,7 +179,7 @@ Settings parse_settings(const toml::table& tbl) {
     if (auto* state = tbl["state"].as_table()) {
         if (auto path_str = state->get("last_directory")) {
             if (auto* str = path_str->as_string()) {
-                settings.last_directory = from_utf8(str->get());
+                settings.last_directory = fromUtf8(str->get());
             }
         }
     }
@@ -198,12 +198,12 @@ Settings parse_settings(const toml::table& tbl) {
     }
 
     // Language setting
-    settings.language = get_nested_or<std::string>(tbl, "i18n", "language", "auto");
+    settings.language = getNestedOr<std::string>(tbl, "i18n", "language", "auto");
 
     return settings;
 }
 
-toml::table serialize_settings(const Settings& settings) {
+toml::table serializeSettings(const Settings& settings) {
     toml::table tbl;
 
     // Thumbnail settings
@@ -216,7 +216,7 @@ toml::table serialize_settings(const Settings& settings) {
 
     // Cache settings
     toml::table cache_tbl{
-        {         "location",  std::string(to_string(settings.cache.location))},
+        {         "location",   std::string(toString(settings.cache.location))},
         {      "max_size_mb", static_cast<int64_t>(settings.cache.max_size_mb)},
         {      "max_entries", static_cast<int64_t>(settings.cache.max_entries)},
         {"compression_level",                 settings.cache.compression_level},
@@ -224,14 +224,14 @@ toml::table serialize_settings(const Settings& settings) {
         {   "retention_days",                    settings.cache.retention_days},
     };
     if (!settings.cache.custom_path.empty()) {
-        cache_tbl.insert("custom_path", to_utf8(settings.cache.custom_path.wstring()));
+        cache_tbl.insert("custom_path", toUtf8(settings.cache.custom_path.wstring()));
     }
     tbl.insert("cache", std::move(cache_tbl));
 
     // Sorting settings
     tbl.insert("sorting", toml::table{
-                              {   "method", std::string(to_string(settings.sort.method))},
-                              {"ascending",                      settings.sort.ascending},
+                              {   "method", std::string(toString(settings.sort.method))},
+                              {"ascending",                     settings.sort.ascending},
     });
 
     // Network shares
@@ -247,17 +247,17 @@ toml::table serialize_settings(const Settings& settings) {
 
     // Viewer settings
     tbl.insert("viewer", toml::table{
-                             {"display_mode", std::string(to_string(settings.viewer_display_mode))},
+                             {"display_mode", std::string(toString(settings.viewer_display_mode))},
     });
 
     // File operations
     tbl.insert("file_operations",
                toml::table{
-                   {"conflict_resolution", std::string(to_string(settings.conflict_resolution))},
-                   {     "confirm_delete",                              settings.confirm_delete},
-                   {    "use_recycle_bin",                             settings.use_recycle_bin},
-                   {  "show_hidden_files",                           settings.show_hidden_files},
-                   {   "show_images_only",                            settings.show_images_only},
+                   {"conflict_resolution", std::string(toString(settings.conflict_resolution))},
+                   {     "confirm_delete",                             settings.confirm_delete},
+                   {    "use_recycle_bin",                            settings.use_recycle_bin},
+                   {  "show_hidden_files",                          settings.show_hidden_files},
+                   {   "show_images_only",                           settings.show_images_only},
     });
 
     // Main window state
@@ -294,17 +294,17 @@ toml::table serialize_settings(const Settings& settings) {
 
     // Startup settings
     toml::table startup_tbl{
-        {"directory", std::string(to_string(settings.startup_directory))},
+        {"directory", std::string(toString(settings.startup_directory))},
     };
     if (!settings.custom_startup_path.empty()) {
-        startup_tbl.insert("custom_path", to_utf8(settings.custom_startup_path.wstring()));
+        startup_tbl.insert("custom_path", toUtf8(settings.custom_startup_path.wstring()));
     }
     tbl.insert("startup", std::move(startup_tbl));
 
     // Application state
     if (!settings.last_directory.empty()) {
         tbl.insert("state", toml::table{
-                                {"last_directory", to_utf8(settings.last_directory.wstring())},
+                                {"last_directory", toUtf8(settings.last_directory.wstring())},
         });
     }
 
@@ -359,7 +359,7 @@ std::expected<Settings, ConfigError> SettingsManager::loadFrom(const std::filesy
 #ifdef NIVE_HAS_TOMLPLUSPLUS
     try {
         auto tbl = toml::parse_file(pathToUtf8(path));
-        return parse_settings(tbl);
+        return parseSettings(tbl);
     } catch (const toml::parse_error&) {
         return std::unexpected(ConfigError::ParseError);
     }
@@ -394,7 +394,7 @@ std::expected<void, ConfigError> SettingsManager::saveTo(const Settings& setting
 
 #ifdef NIVE_HAS_TOMLPLUSPLUS
         // Use toml++ for serialization
-        auto tbl = serialize_settings(settings);
+        auto tbl = serializeSettings(settings);
         file << "# nive configuration\n\n" << tbl;
 #else
         // Fallback to manual TOML writing (legacy code path)
@@ -410,9 +410,9 @@ std::expected<void, ConfigError> SettingsManager::saveTo(const Settings& setting
 
         // Cache settings
         file << "[cache]\n";
-        file << "location = \"" << to_string(settings.cache.location) << "\"\n";
+        file << "location = \"" << toString(settings.cache.location) << "\"\n";
         if (!settings.cache.custom_path.empty()) {
-            file << "custom_path = \"" << to_utf8(settings.cache.custom_path.wstring()) << "\"\n";
+            file << "custom_path = \"" << toUtf8(settings.cache.custom_path.wstring()) << "\"\n";
         }
         file << "max_size_mb = " << settings.cache.max_size_mb << "\n";
         file << "max_entries = " << settings.cache.max_entries << "\n";
@@ -424,7 +424,7 @@ std::expected<void, ConfigError> SettingsManager::saveTo(const Settings& setting
 
         // Sorting settings
         file << "[sorting]\n";
-        file << "method = \"" << to_string(settings.sort.method) << "\"\n";
+        file << "method = \"" << toString(settings.sort.method) << "\"\n";
         file << "ascending = " << (settings.sort.ascending ? "true" : "false") << "\n";
         file << "\n";
 
@@ -444,12 +444,12 @@ std::expected<void, ConfigError> SettingsManager::saveTo(const Settings& setting
 
         // Viewer settings
         file << "[viewer]\n";
-        file << "display_mode = \"" << to_string(settings.viewer_display_mode) << "\"\n";
+        file << "display_mode = \"" << toString(settings.viewer_display_mode) << "\"\n";
         file << "\n";
 
         // File operations
         file << "[file_operations]\n";
-        file << "conflict_resolution = \"" << to_string(settings.conflict_resolution) << "\"\n";
+        file << "conflict_resolution = \"" << toString(settings.conflict_resolution) << "\"\n";
         file << "confirm_delete = " << (settings.confirm_delete ? "true" : "false") << "\n";
         file << "use_recycle_bin = " << (settings.use_recycle_bin ? "true" : "false") << "\n";
         file << "show_hidden_files = " << (settings.show_hidden_files ? "true" : "false") << "\n";
@@ -487,16 +487,16 @@ std::expected<void, ConfigError> SettingsManager::saveTo(const Settings& setting
 
         // Startup settings
         file << "[startup]\n";
-        file << "directory = \"" << to_string(settings.startup_directory) << "\"\n";
+        file << "directory = \"" << toString(settings.startup_directory) << "\"\n";
         if (!settings.custom_startup_path.empty()) {
-            file << "custom_path = \"" << to_utf8(settings.custom_startup_path.wstring()) << "\"\n";
+            file << "custom_path = \"" << toUtf8(settings.custom_startup_path.wstring()) << "\"\n";
         }
         file << "\n";
 
         // Application state
         if (!settings.last_directory.empty()) {
             file << "[state]\n";
-            file << "last_directory = \"" << to_utf8(settings.last_directory.wstring()) << "\"\n";
+            file << "last_directory = \"" << toUtf8(settings.last_directory.wstring()) << "\"\n";
             file << "\n";
         }
 

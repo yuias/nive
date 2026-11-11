@@ -123,7 +123,7 @@ std::vector<std::filesystem::path> FileListView::selectedFilePaths() const {
     std::vector<std::filesystem::path> paths;
     auto indices = selectedIndices();
     for (auto i : indices) {
-        if (i < items_.size() && !items_[i].is_in_archive()) {
+        if (i < items_.size() && !items_[i].isInArchive()) {
             paths.push_back(items_[i].path);
         }
     }
@@ -271,9 +271,8 @@ void FileListView::populateItems() {
         ListView_InsertItem(hwnd_, &lvi);
 
         // Size
-        auto size_str =
-            item.is_directory() ? std::wstring(i18n::tr("filelist.column.placeholder"))
-                                : formatSize(item.size_bytes);
+        auto size_str = item.isDirectory() ? std::wstring(i18n::tr("filelist.column.placeholder"))
+                                           : formatSize(item.size_bytes);
         ListView_SetItemText(hwnd_, static_cast<int>(i), 1, const_cast<LPWSTR>(size_str.c_str()));
 
         // Date
@@ -304,9 +303,8 @@ void FileListView::updateItem(size_t index) {
 
     ListView_SetItemText(hwnd_, i, 0, const_cast<LPWSTR>(item.name.c_str()));
 
-    auto size_str = item.is_directory()
-                        ? std::wstring(i18n::tr("filelist.column.placeholder"))
-                        : formatSize(item.size_bytes);
+    auto size_str = item.isDirectory() ? std::wstring(i18n::tr("filelist.column.placeholder"))
+                                       : formatSize(item.size_bytes);
     ListView_SetItemText(hwnd_, i, 1, const_cast<LPWSTR>(size_str.c_str()));
 
     auto date_str = formatDate(item.modified_time);
@@ -350,10 +348,10 @@ std::wstring FileListView::formatResolution(uint32_t width, uint32_t height) {
 
 std::wstring FileListView::formatArchivePath(const fs::FileMetadata& item) {
     const auto& placeholder = i18n::tr("filelist.column.placeholder");
-    if (!item.is_in_archive()) {
+    if (!item.isInArchive()) {
         return std::wstring(placeholder);
     }
-    auto parent = std::filesystem::path(item.virtual_path->internal_path()).parent_path();
+    auto parent = std::filesystem::path(item.virtual_path->internalPath()).parent_path();
     auto result = parent.wstring();
     return result.empty() ? std::wstring(placeholder) : result;
 }

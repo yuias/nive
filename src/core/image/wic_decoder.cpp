@@ -18,20 +18,20 @@ namespace nive::image {
 namespace {
 
 // Supported file extensions
-constexpr std::array<std::string_view, 10> SUPPORTED_EXTENSIONS = {
+constexpr std::array<std::string_view, 10> kSupportedExtensions = {
     "png", "jpg", "jpeg", "bmp", "gif", "tiff", "tif", "ico", "wdp", "hdp"};
 
-constexpr uint8_t PNG_MAGIC[] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
-constexpr uint8_t JPEG_MAGIC[] = {0xFF, 0xD8, 0xFF};
-constexpr uint8_t BMP_MAGIC[] = {0x42, 0x4D};                            // "BM"
-constexpr uint8_t GIF87_MAGIC[] = {0x47, 0x49, 0x46, 0x38, 0x37, 0x61};  // "GIF87a"
-constexpr uint8_t GIF89_MAGIC[] = {0x47, 0x49, 0x46, 0x38, 0x39, 0x61};  // "GIF89a"
-constexpr uint8_t TIFF_LE_MAGIC[] = {0x49, 0x49, 0x2A, 0x00};            // Little-endian
-constexpr uint8_t TIFF_BE_MAGIC[] = {0x4D, 0x4D, 0x00, 0x2A};            // Big-endian
+constexpr uint8_t kPngMagic[] = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+constexpr uint8_t kJpegMagic[] = {0xFF, 0xD8, 0xFF};
+constexpr uint8_t kBmpMagic[] = {0x42, 0x4D};                            // "BM"
+constexpr uint8_t kGif87Magic[] = {0x47, 0x49, 0x46, 0x38, 0x37, 0x61};  // "GIF87a"
+constexpr uint8_t kGif89Magic[] = {0x47, 0x49, 0x46, 0x38, 0x39, 0x61};  // "GIF89a"
+constexpr uint8_t kTiffLeMagic[] = {0x49, 0x49, 0x2A, 0x00};             // Little-endian
+constexpr uint8_t kTiffBeMagic[] = {0x4D, 0x4D, 0x00, 0x2A};             // Big-endian
 
 /// @brief Check if data starts with given signature
-bool matches_signature(std::span<const uint8_t> data, std::span<const uint8_t> signature,
-                       size_t offset = 0) {
+bool matchesSignature(std::span<const uint8_t> data, std::span<const uint8_t> signature,
+                      size_t offset = 0) {
     if (data.size() < offset + signature.size()) {
         return false;
     }
@@ -39,7 +39,7 @@ bool matches_signature(std::span<const uint8_t> data, std::span<const uint8_t> s
 }
 
 /// @brief Convert WIC pixel format GUID to our PixelFormat
-PixelFormat wic_format_to_pixel_format(const GUID& wic_format) {
+PixelFormat wicFormatToPixelFormat(const GUID& wic_format) {
     if (IsEqualGUID(wic_format, GUID_WICPixelFormat32bppBGRA)) {
         return PixelFormat::BGRA32;
     }
@@ -62,7 +62,7 @@ PixelFormat wic_format_to_pixel_format(const GUID& wic_format) {
 }
 
 /// @brief Convert our PixelFormat to WIC pixel format GUID
-const GUID& pixel_format_to_wic(PixelFormat format) {
+const GUID& pixelFormatToWic(PixelFormat format) {
     switch (format) {
     case PixelFormat::BGRA32:
         return GUID_WICPixelFormat32bppBGRA;
@@ -82,7 +82,7 @@ const GUID& pixel_format_to_wic(PixelFormat format) {
 }
 
 /// @brief Convert HRESULT to DecodeError
-DecodeError hresult_to_decode_error(HRESULT hr) {
+DecodeError hresultToDecodeError(HRESULT hr) {
     switch (hr) {
     case HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND):
     case HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND):
@@ -126,10 +126,10 @@ public:
         HRESULT hr = factory_->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
                                                          WICDecodeMetadataCacheOnDemand, &decoder);
         if (FAILED(hr)) {
-            return std::unexpected(hresult_to_decode_error(hr));
+            return std::unexpected(hresultToDecodeError(hr));
         }
 
-        return get_info_from_decoder(decoder.Get());
+        return getInfoFromDecoder(decoder.Get());
     }
 
     [[nodiscard]] std::expected<ImageInfo, DecodeError>
@@ -138,7 +138,7 @@ public:
             return std::unexpected(DecodeError::DecoderNotAvailable);
         }
 
-        auto stream = create_stream_from_memory(data);
+        auto stream = createStreamFromMemory(data);
         if (!stream) {
             return std::unexpected(DecodeError::InternalError);
         }
@@ -147,15 +147,15 @@ public:
         HRESULT hr = factory_->CreateDecoderFromStream(stream.Get(), nullptr,
                                                        WICDecodeMetadataCacheOnDemand, &decoder);
         if (FAILED(hr)) {
-            return std::unexpected(hresult_to_decode_error(hr));
+            return std::unexpected(hresultToDecodeError(hr));
         }
 
-        return get_info_from_decoder(decoder.Get());
+        return getInfoFromDecoder(decoder.Get());
     }
 
     [[nodiscard]] std::expected<DecodedImage, DecodeError> decode(const std::filesystem::path& path,
                                                                   PixelFormat target_format) const {
-        return decode_frame_impl(path, 0, target_format);
+        return decodeFrameImpl(path, 0, target_format);
     }
 
     [[nodiscard]] std::expected<DecodedImage, DecodeError>
@@ -164,7 +164,7 @@ public:
             return std::unexpected(DecodeError::DecoderNotAvailable);
         }
 
-        auto stream = create_stream_from_memory(data);
+        auto stream = createStreamFromMemory(data);
         if (!stream) {
             return std::unexpected(DecodeError::InternalError);
         }
@@ -173,25 +173,25 @@ public:
         HRESULT hr = factory_->CreateDecoderFromStream(stream.Get(), nullptr,
                                                        WICDecodeMetadataCacheOnDemand, &decoder);
         if (FAILED(hr)) {
-            return std::unexpected(hresult_to_decode_error(hr));
+            return std::unexpected(hresultToDecodeError(hr));
         }
 
-        return decode_frame_from_decoder(decoder.Get(), 0, target_format);
+        return decodeFrameFromDecoder(decoder.Get(), 0, target_format);
     }
 
     [[nodiscard]] std::expected<DecodedImage, DecodeError>
     decodeFrame(const std::filesystem::path& path, uint32_t frame_index,
                 PixelFormat target_format) const {
-        return decode_frame_impl(path, frame_index, target_format);
+        return decodeFrameImpl(path, frame_index, target_format);
     }
 
 private:
     [[nodiscard]] std::expected<ImageInfo, DecodeError>
-    get_info_from_decoder(IWICBitmapDecoder* decoder) const {
+    getInfoFromDecoder(IWICBitmapDecoder* decoder) const {
         ComPtr<IWICBitmapFrameDecode> frame;
         HRESULT hr = decoder->GetFrame(0, &frame);
         if (FAILED(hr)) {
-            return std::unexpected(hresult_to_decode_error(hr));
+            return std::unexpected(hresultToDecodeError(hr));
         }
 
         UINT width = 0, height = 0;
@@ -228,7 +228,7 @@ private:
         return ImageInfo{
             .width = width,
             .height = height,
-            .format = wic_format_to_pixel_format(pixel_format),
+            .format = wicFormatToPixelFormat(pixel_format),
             .frame_count = frame_count > 0 ? frame_count : 1,
             .has_alpha = has_alpha_channel,
             .dpi_x = static_cast<uint32_t>(dpi_x),
@@ -237,8 +237,8 @@ private:
     }
 
     [[nodiscard]] std::expected<DecodedImage, DecodeError>
-    decode_frame_impl(const std::filesystem::path& path, uint32_t frame_index,
-                      PixelFormat target_format) const {
+    decodeFrameImpl(const std::filesystem::path& path, uint32_t frame_index,
+                    PixelFormat target_format) const {
         if (!available_) {
             return std::unexpected(DecodeError::DecoderNotAvailable);
         }
@@ -247,19 +247,19 @@ private:
         HRESULT hr = factory_->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
                                                          WICDecodeMetadataCacheOnDemand, &decoder);
         if (FAILED(hr)) {
-            return std::unexpected(hresult_to_decode_error(hr));
+            return std::unexpected(hresultToDecodeError(hr));
         }
 
-        return decode_frame_from_decoder(decoder.Get(), frame_index, target_format);
+        return decodeFrameFromDecoder(decoder.Get(), frame_index, target_format);
     }
 
     [[nodiscard]] std::expected<DecodedImage, DecodeError>
-    decode_frame_from_decoder(IWICBitmapDecoder* decoder, uint32_t frame_index,
-                              PixelFormat target_format) const {
+    decodeFrameFromDecoder(IWICBitmapDecoder* decoder, uint32_t frame_index,
+                           PixelFormat target_format) const {
         ComPtr<IWICBitmapFrameDecode> frame;
         HRESULT hr = decoder->GetFrame(frame_index, &frame);
         if (FAILED(hr)) {
-            return std::unexpected(hresult_to_decode_error(hr));
+            return std::unexpected(hresultToDecodeError(hr));
         }
 
         UINT width = 0, height = 0;
@@ -269,7 +269,7 @@ private:
         }
 
         // Convert to target format
-        const GUID& target_wic_format = pixel_format_to_wic(target_format);
+        const GUID& target_wic_format = pixelFormatToWic(target_format);
 
         ComPtr<IWICFormatConverter> converter;
         hr = factory_->CreateFormatConverter(&converter);
@@ -305,7 +305,7 @@ private:
         return DecodedImage(width, height, target_format, stride, std::move(pixels));
     }
 
-    [[nodiscard]] ComPtr<IStream> create_stream_from_memory(std::span<const uint8_t> data) const {
+    [[nodiscard]] ComPtr<IStream> createStreamFromMemory(std::span<const uint8_t> data) const {
         ComPtr<IStream> stream;
         HRESULT hr = CreateStreamOnHGlobal(nullptr, TRUE, &stream);
         if (FAILED(hr)) {
@@ -341,11 +341,11 @@ std::string_view WicDecoder::name() const noexcept {
 }
 
 std::span<const std::string_view> WicDecoder::supportedExtensions() const noexcept {
-    return SUPPORTED_EXTENSIONS;
+    return kSupportedExtensions;
 }
 
 bool WicDecoder::supportsExtension(std::string_view extension) const noexcept {
-    return std::ranges::any_of(SUPPORTED_EXTENSIONS, [extension](std::string_view ext) {
+    return std::ranges::any_of(kSupportedExtensions, [extension](std::string_view ext) {
         return std::ranges::equal(ext, extension, [](char a, char b) {
             return std::tolower(static_cast<unsigned char>(a)) ==
                    std::tolower(static_cast<unsigned char>(b));
@@ -359,19 +359,19 @@ bool WicDecoder::canDecode(std::span<const uint8_t> data) const noexcept {
     }
 
     // Check magic numbers
-    if (matches_signature(data, PNG_MAGIC))
+    if (matchesSignature(data, kPngMagic))
         return true;
-    if (matches_signature(data, JPEG_MAGIC))
+    if (matchesSignature(data, kJpegMagic))
         return true;
-    if (matches_signature(data, BMP_MAGIC))
+    if (matchesSignature(data, kBmpMagic))
         return true;
-    if (matches_signature(data, GIF87_MAGIC))
+    if (matchesSignature(data, kGif87Magic))
         return true;
-    if (matches_signature(data, GIF89_MAGIC))
+    if (matchesSignature(data, kGif89Magic))
         return true;
-    if (matches_signature(data, TIFF_LE_MAGIC))
+    if (matchesSignature(data, kTiffLeMagic))
         return true;
-    if (matches_signature(data, TIFF_BE_MAGIC))
+    if (matchesSignature(data, kTiffBeMagic))
         return true;
 
     return false;

@@ -25,7 +25,7 @@ enum class ArchiveFormat {
 };
 
 /// @brief Convert format to string
-[[nodiscard]] constexpr std::string_view to_string(ArchiveFormat format) noexcept {
+[[nodiscard]] constexpr std::string_view toString(ArchiveFormat format) noexcept {
     switch (format) {
     case ArchiveFormat::Zip:
         return "ZIP";
@@ -49,10 +49,10 @@ enum class ArchiveFormat {
 }
 
 /// @brief Detect archive format from extension
-[[nodiscard]] ArchiveFormat detect_format(const std::filesystem::path& path) noexcept;
+[[nodiscard]] ArchiveFormat detectFormat(const std::filesystem::path& path) noexcept;
 
 /// @brief Check if extension is a supported archive format
-[[nodiscard]] bool is_supported_archive(const std::filesystem::path& path) noexcept;
+[[nodiscard]] bool isSupportedArchive(const std::filesystem::path& path) noexcept;
 
 /// @brief Archive entry (file or directory inside archive)
 struct ArchiveEntry {
@@ -69,16 +69,16 @@ struct ArchiveEntry {
     uint32_t attributes = 0;
 
     /// @brief Get parent path inside archive
-    [[nodiscard]] std::wstring parent_path() const;
+    [[nodiscard]] std::wstring parentPath() const;
 
     /// @brief Get file extension
     [[nodiscard]] std::wstring extension() const;
 
     /// @brief Check if this is an image file
-    [[nodiscard]] bool is_image() const noexcept;
+    [[nodiscard]] bool isImage() const noexcept;
 
     /// @brief Get compression ratio (0.0 - 1.0)
-    [[nodiscard]] double compression_ratio() const noexcept {
+    [[nodiscard]] double compressionRatio() const noexcept {
         if (uncompressed_size == 0)
             return 0.0;
         return 1.0 - (static_cast<double>(compressed_size) / uncompressed_size);
@@ -101,24 +101,24 @@ struct ArchiveInfo {
     std::vector<ArchiveEntry> entries;
 
     /// @brief Get total entry count
-    [[nodiscard]] uint64_t total_entries() const noexcept { return file_count + directory_count; }
+    [[nodiscard]] uint64_t totalEntries() const noexcept { return file_count + directory_count; }
 
     /// @brief Get overall compression ratio
-    [[nodiscard]] double compression_ratio() const noexcept {
+    [[nodiscard]] double compressionRatio() const noexcept {
         if (total_uncompressed_size == 0)
             return 0.0;
         return 1.0 - (static_cast<double>(total_compressed_size) / total_uncompressed_size);
     }
 
     /// @brief Find entry by path
-    [[nodiscard]] const ArchiveEntry* find_entry(std::wstring_view entry_path) const;
+    [[nodiscard]] const ArchiveEntry* findEntry(std::wstring_view entry_path) const;
 
     /// @brief Get entries in a directory
     [[nodiscard]] std::vector<const ArchiveEntry*>
-    get_entries_in_directory(std::wstring_view dir_path) const;
+    getEntriesInDirectory(std::wstring_view dir_path) const;
 
     /// @brief Get all image entries
-    [[nodiscard]] std::vector<const ArchiveEntry*> get_image_entries() const;
+    [[nodiscard]] std::vector<const ArchiveEntry*> getImageEntries() const;
 };
 
 }  // namespace nive::archive

@@ -425,11 +425,11 @@ bool D2DTabControl::onKeyDown(const KeyEvent& event) {
     }
 
     // Arrow keys switch tabs when TabControl itself has focus
-    if (event.keyCode == VK_LEFT || event.keyCode == VK_RIGHT) {
+    if (event.key_code == VK_LEFT || event.key_code == VK_RIGHT) {
         int count = static_cast<int>(tabs_.size());
         if (count > 1) {
             int new_index = selected_index_;
-            if (event.keyCode == VK_RIGHT) {
+            if (event.key_code == VK_RIGHT) {
                 new_index = (selected_index_ + 1) % count;
             } else {
                 new_index = (selected_index_ + count - 1) % count;

@@ -18,7 +18,7 @@ namespace nive::fs {
 namespace {
 
 /// @brief Check if file passes filter
-[[nodiscard]] bool passes_filter(const FileMetadata& metadata, const DirectoryFilter& filter) {
+[[nodiscard]] bool passesFilter(const FileMetadata& metadata, const DirectoryFilter& filter) {
     // Hidden files
     if (metadata.attributes.is_hidden && !filter.include_hidden) {
         return false;
@@ -30,23 +30,23 @@ namespace {
     }
 
     // Directory/file only filters
-    if (filter.directories_only && !metadata.is_directory()) {
+    if (filter.directories_only && !metadata.isDirectory()) {
         return false;
     }
-    if (filter.files_only && metadata.is_directory()) {
+    if (filter.files_only && metadata.isDirectory()) {
         return false;
     }
 
     // Type filters
-    if (filter.images_only && !metadata.is_image()) {
+    if (filter.images_only && !metadata.isImage()) {
         return false;
     }
-    if (filter.archives_only && !metadata.is_archive()) {
+    if (filter.archives_only && !metadata.isArchive()) {
         return false;
     }
 
     // Extension filter
-    if (!filter.extensions.empty() && !metadata.is_directory()) {
+    if (!filter.extensions.empty() && !metadata.isDirectory()) {
         bool found = false;
         std::wstring ext = metadata.extension;
         std::transform(ext.begin(), ext.end(), ext.begin(),
@@ -70,12 +70,12 @@ namespace {
 }
 
 /// @brief Sort entries according to sort order
-void sort_entries(std::vector<FileMetadata>& entries, SortOrder order) {
+void sortEntries(std::vector<FileMetadata>& entries, SortOrder order) {
     auto compare = [order](const FileMetadata& a, const FileMetadata& b) -> bool {
         // Directories always come first (except for type sort)
         if (order != SortOrder::Type && order != SortOrder::TypeDesc) {
-            if (a.is_directory() != b.is_directory()) {
-                return a.is_directory();
+            if (a.isDirectory() != b.isDirectory()) {
+                return a.isDirectory();
             }
         }
 
@@ -171,12 +171,12 @@ std::expected<DirectoryListing, DirectoryError> scanDirectory(const std::filesys
         }
 
         // Apply filter
-        if (!passes_filter(*metadata, filter)) {
+        if (!passesFilter(*metadata, filter)) {
             continue;
         }
 
         // Update statistics
-        if (metadata->is_directory()) {
+        if (metadata->isDirectory()) {
             ++listing.total_directories;
         } else {
             ++listing.total_files;
@@ -190,7 +190,7 @@ std::expected<DirectoryListing, DirectoryError> scanDirectory(const std::filesys
     FindClose(find_handle);
 
     // Sort entries
-    sort_entries(listing.entries, sort_order);
+    sortEntries(listing.entries, sort_order);
 
     return listing;
 }
@@ -311,7 +311,7 @@ std::expected<size_t, DirectoryError> countFiles(const std::filesystem::path& pa
         std::filesystem::path entry_path = path / find_data.cFileName;
         auto metadata = getFileMetadata(entry_path);
 
-        if (metadata && passes_filter(*metadata, filter)) {
+        if (metadata && passesFilter(*metadata, filter)) {
             ++count;
         }
 

@@ -22,7 +22,7 @@ namespace nive {
 /// @param log_file Path to the log file
 /// @param console_output Enable console output
 /// @return true if initialization succeeded
-inline bool init_logging(const std::filesystem::path& log_file, bool console_output = true) {
+inline bool initLogging(const std::filesystem::path& log_file, bool console_output = true) {
     try {
         std::vector<spdlog::sink_ptr> sinks;
 
@@ -54,7 +54,7 @@ inline bool init_logging(const std::filesystem::path& log_file, bool console_out
 }
 
 /// @brief Shutdown the logging system
-inline void shutdown_logging() {
+inline void shutdownLogging() {
     spdlog::shutdown();
 }
 

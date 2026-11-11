@@ -21,7 +21,7 @@ enum class TrashError {
 };
 
 /// @brief Convert error to string
-[[nodiscard]] constexpr std::string_view to_string(TrashError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(TrashError error) noexcept {
     switch (error) {
     case TrashError::Success:
         return "Success";

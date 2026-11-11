@@ -22,7 +22,7 @@ enum class StringError {
 };
 
 /// @brief Get string representation of string error
-[[nodiscard]] constexpr std::string_view to_string(StringError error) noexcept {
+[[nodiscard]] constexpr std::string_view toString(StringError error) noexcept {
     switch (error) {
     case StringError::InvalidUtf8:
         return "Invalid UTF-8 sequence";

@@ -22,7 +22,7 @@
 namespace {
 
 /// @brief Initialize Common Controls
-bool InitializeCommonControls() {
+bool initializeCommonControls() {
     INITCOMMONCONTROLSEX icc = {};
     icc.dwSize = sizeof(INITCOMMONCONTROLSEX);
     icc.dwICC = ICC_TREEVIEW_CLASSES | ICC_LISTVIEW_CLASSES | ICC_BAR_CLASSES;
@@ -30,7 +30,7 @@ bool InitializeCommonControls() {
 }
 
 /// @brief Parse command line for initial path
-std::wstring ParseCommandLine(LPWSTR lpCmdLine) {
+std::wstring parseCommandLine(LPWSTR lpCmdLine) {
     if (!lpCmdLine || lpCmdLine[0] == L'\0') {
         return L"";
     }
@@ -59,7 +59,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
     }
 
     // Initialize Common Controls
-    if (!InitializeCommonControls()) {
+    if (!initializeCommonControls()) {
         MessageBoxW(nullptr, L"Failed to initialize Common Controls", L"Error", MB_ICONERROR);
         CoUninitialize();
         return 1;
@@ -76,13 +76,13 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
             log_path = L"nive.log";
         }
         std::filesystem::create_directories(log_path.parent_path());
-        nive::init_logging(log_path, false);  // File only, no console for GUI app
+        nive::initLogging(log_path, false);  // File only, no console for GUI app
         LOG_INFO("nive starting...");
     }
 
     // Parse command line
     nive::ui::AppConfig config;
-    config.initial_path = ParseCommandLine(lpCmdLine);
+    config.initial_path = parseCommandLine(lpCmdLine);
 
     // Initialize and run application
     auto& app = nive::ui::App::instance();
@@ -97,7 +97,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE /*hPrevInstance
     app.shutdown();
 
     LOG_INFO("nive shutting down");
-    nive::shutdown_logging();
+    nive::shutdownLogging();
 
     CoUninitialize();
 

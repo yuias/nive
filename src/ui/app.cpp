@@ -262,7 +262,7 @@ bool App::initializeCore() {
         auto plugins_dir = std::filesystem::path(exe_path).parent_path() / L"plugins";
 
         plugin::PluginManagerConfig plugin_config;
-        plugin_config.pluginsDirectory = plugins_dir;
+        plugin_config.plugins_directory = plugins_dir;
         plugin_config.auto_load = true;
 
         plugins_ = std::make_unique<plugin::PluginManager>(plugin_config);
@@ -308,7 +308,7 @@ void App::loadDirectory(const std::filesystem::path& path) {
         // was just deleted.
         if (viewer_window_ && viewer_window_->isVisible()) {
             const auto& shown = viewer_window_->currentPath();
-            if (!shown.empty() && !shown.is_in_archive()) {
+            if (!shown.empty() && !shown.isInArchive()) {
                 const auto shown_name = shown.filename();
                 bool still_present = false;
                 for (const auto& f : state_->files()) {
@@ -338,7 +338,7 @@ void App::loadArchive(const std::filesystem::path& archive_path) {
     auto entries_result = archive_->getImageEntries(archive_path);
     if (!entries_result) {
         LOG_WARN("Failed to load archive {}: {}", pathToUtf8(archive_path),
-                 to_string(entries_result.error()));
+                 toString(entries_result.error()));
         state_->setFiles({});
         return;
     }
@@ -385,7 +385,7 @@ void App::requestThumbnail(const std::filesystem::path& path, thumbnail::Priorit
                 thumbnail_results_.push(std::move(result));
             }
             // Post message to UI thread
-            PostMessageW(hwnd, WM_THUMBNAIL_READY, 0, 0);
+            PostMessageW(hwnd, kWmThumbnailReady, 0, 0);
         },
         priority, static_cast<uint32_t>(settings_.thumbnails.stored_size));
 }
@@ -400,7 +400,7 @@ void App::requestThumbnail(const archive::VirtualPath& vpath, thumbnail::Priorit
         return;
     }
 
-    if (vpath.is_in_archive()) {
+    if (vpath.isInArchive()) {
         // Extract from archive and request thumbnail from memory
         if (!archive_) {
             return;
@@ -408,30 +408,30 @@ void App::requestThumbnail(const archive::VirtualPath& vpath, thumbnail::Priorit
 
         auto data = archive_->extractToMemory(vpath);
         if (!data) {
-            std::filesystem::path vpath_as_path(vpath.to_string());
+            std::filesystem::path vpath_as_path(vpath.toString());
             LOG_WARN("Failed to extract {} from archive: {}", pathToUtf8(vpath_as_path),
-                     to_string(data.error()));
+                     toString(data.error()));
             return;
         }
 
         // Use virtual path string as the path identifier
-        std::filesystem::path virtual_path_id(vpath.to_string());
+        std::filesystem::path virtual_path_id(vpath.toString());
 
         (void)thumbnails_->requestFromMemory(
             virtual_path_id, std::move(*data),
             [this, hwnd, vpath](thumbnail::ThumbnailResult result) {
                 // Override path with virtual path string for correct keying
-                result.path = std::filesystem::path(vpath.to_string());
+                result.path = std::filesystem::path(vpath.toString());
                 {
                     std::lock_guard lock(thumbnail_queue_mutex_);
                     thumbnail_results_.push(std::move(result));
                 }
-                PostMessageW(hwnd, WM_THUMBNAIL_READY, 0, 0);
+                PostMessageW(hwnd, kWmThumbnailReady, 0, 0);
             },
             priority, static_cast<uint32_t>(settings_.thumbnails.stored_size));
     } else {
         // Regular filesystem path
-        requestThumbnail(vpath.archive_path(), priority);
+        requestThumbnail(vpath.archivePath(), priority);
     }
 }
 
