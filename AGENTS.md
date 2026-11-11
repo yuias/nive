@@ -20,9 +20,21 @@ Follow the Google C++ Style Guide, with these naming deviations:
   unscoped ones may (C has no `constexpr`, so `enum { kName = ... }` serves as a constant there).
 - Local variables: `snake_case` preferred; `camelCase` acceptable.
   Keep one style within a function, preferably within a file. Match the surrounding code.
+- Names in the plugin C ABI (`nive_plugin_*` entry points, `NIVE_*` enumerators in
+  `include/nive/plugin_api.h`) keep their C names; plugins look them up by these names.
 
-Formatting is handled by clang-format.
+Formatting is handled by clang-format. Naming is checked by clang-tidy (`.clang-tidy`);
+fix reported violations instead of suppressing them.
 
 Exception: types meant to satisfy STL concepts, members mirroring STL interfaces
-(`push_back`, `value_type`, ...), and names mirroring an external API (Win32 functions,
-`sqlite3_*` callbacks) follow that naming.
+(`push_back`, `value_type`, ...), and names mirroring an external API (Win32 functions
+and their parameters, `sqlite3_*` callbacks) follow that naming. Wrap such classes in
+`// NOLINTBEGIN(readability-identifier-naming)` / `// NOLINTEND(readability-identifier-naming)`,
+or mark a single line with `// NOLINT(readability-identifier-naming)` (`NOLINTNEXTLINE` when it
+does not fit).
+
+## C/C++ naming checks
+
+- Check C/C++ under `src/`, `include/`, `tests/` and `plugins/` with `clang-tidy` and the
+  repository's `.clang-tidy`. `externals/` and files generated into build directories are not
+  checked; the header filters in `.clang-tidy` drop their headers.
