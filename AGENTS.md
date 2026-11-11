@@ -38,3 +38,5 @@ does not fit).
 - Check C/C++ under `src/`, `include/`, `tests/` and `plugins/` with `clang-tidy` and the
   repository's `.clang-tidy`. `externals/` and files generated into build directories are not
   checked; the header filters in `.clang-tidy` drop their headers.
+- Run it with `cmake --build <build-dir> --target lint`. `plugins/` is a separate CMake project
+  and is not part of that target.

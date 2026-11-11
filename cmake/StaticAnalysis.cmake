@@ -1,19 +1,15 @@
 # cmake/StaticAnalysis.cmake
 # Static analysis and code quality tools configuration
 
-# Clang-Tidy integration
-if(NIVE_ENABLE_CLANG_TIDY)
-    find_program(CLANG_TIDY_EXE NAMES "clang-tidy")
-    if(CLANG_TIDY_EXE)
-        message(STATUS "clang-tidy found: ${CLANG_TIDY_EXE}")
-        set(CMAKE_CXX_CLANG_TIDY
-            ${CLANG_TIDY_EXE}
-            -extra-arg=-std=c++26
-            --config-file=${CMAKE_SOURCE_DIR}/.clang-tidy
-        )
-    else()
-        message(WARNING "clang-tidy requested but not found, static analysis disabled")
-    endif()
+# clang-tidy runs only through the lint target, which reads compile_commands.json.
+# CMAKE_CXX_CLANG_TIDY is not used: with MSVC, CMake invokes clang-tidy with
+# --extra-arg-before=--driver-mode=cl and the compile command after "--", and in that
+# form clang-tidy drops every /-style flag (/EHsc, /std:c++latest, ...).
+find_program(CLANG_TIDY_EXE NAMES "clang-tidy")
+if(CLANG_TIDY_EXE)
+    message(STATUS "clang-tidy found: ${CLANG_TIDY_EXE}")
+else()
+    message(STATUS "clang-tidy not found, lint target disabled")
 endif()
 
 # Custom target for manual clang-format
@@ -49,11 +45,19 @@ endif()
 
 # Custom target for manual clang-tidy
 if(CLANG_TIDY_EXE)
+    # Translation units only: headers are checked through HeaderFilterRegex when a .cpp
+    # includes them. Passing a header directly makes clang-tidy guess its compile command,
+    # and the guessed command treats ExtraArgs as input files.
+    file(GLOB_RECURSE LINT_SOURCE_FILES
+        ${CMAKE_SOURCE_DIR}/src/*.cpp
+        ${CMAKE_SOURCE_DIR}/tests/*.cpp
+    )
+
     add_custom_target(lint
         COMMAND ${CLANG_TIDY_EXE}
             -p ${CMAKE_BINARY_DIR}
             --config-file=${CMAKE_SOURCE_DIR}/.clang-tidy
-            ${ALL_SOURCE_FILES}
+            ${LINT_SOURCE_FILES}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Running clang-tidy"
         VERBATIM

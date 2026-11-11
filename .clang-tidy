@@ -3,6 +3,10 @@
 # Naming rules: Google C++ Style Guide with project-specific deviations.
 Checks: '-*,readability-identifier-naming'
 
+# The build uses /WX, which turns clang's own warnings (unused variables, unhandled switch
+# cases, ...) into errors that fail the run. Those belong to the build, not to this check.
+ExtraArgs: ['-Wno-error']
+
 # Without a filter, diagnostics from every non-system header are shown, including
 # third-party and generated ones. The exclude filter covers directories with those names
 # inside externals/ and build directories.
