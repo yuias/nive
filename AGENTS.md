@@ -9,30 +9,20 @@
 - State things literally. Do not replace a plain phrase with a metaphor or
   flourish. Figurative wording adds connotations you did not choose and makes
   the reader decode it.
+- Prefer `//` over `/* */`. Both are acceptable, but be consistent within a file.
 
-## C/C++ Naming conventions
+## C/C++ style
 
-Google C++ Style Guide (https://google.github.io/styleguide/cppguide.html) with the following modifications.
+Follow the Google C++ Style Guide, with these naming deviations:
 
-| Kind | Convention | Example |
-| --- | --- | --- |
-| Variables (incl. arguments) | `snake_case` | `file_path` |
-| Local variables | `snake_case` preferred; `camelCase` acceptable | `file_path` |
-| Functions | `camelCase` | `openFile()` |
-| Types (class, struct, enum, enum class, typedef, using) | `PascalCase` | `FileReader` |
-| Concepts | `PascalCase` | `Readable` |
-| Class data members | `snake_case` + trailing underscore | `file_path_` |
-| Struct data members | `snake_case` | `file_path` |
-| Constants (`constexpr`, etc.) | `k` + `PascalCase` | `kFilePath` |
-| Enumerators | `PascalCase` | `NotFound` |
-| Macros (discouraged) | `ALL_CAPS_WITH_UNDERSCORES` | `LOG_ERROR` |
+- Functions and methods: `camelCase` (e.g. `openFile()`), not PascalCase.
+- Enumerators: `PascalCase` (e.g. `NotFound`). `enum class` enumerators take no `k` prefix;
+  unscoped ones may (C has no `constexpr`, so `enum { kName = ... }` serves as a constant there).
+- Local variables: `snake_case` preferred; `camelCase` acceptable.
+  Keep one style within a function, preferably within a file. Match the surrounding code.
 
-### Consistency
+Formatting is handled by clang-format.
 
-- Local variable style must be consistent within a function and, preferably, within a file. Match the surrounding code.
-
-### Exceptions
-
-- Deviate when aligning with STL or external library conventions,
-  e.g. `begin()`, `end()`, `value_type`, `iterator_category`.
-- Types intended to satisfy STL concepts follow STL naming.
+Exception: types meant to satisfy STL concepts, members mirroring STL interfaces
+(`push_back`, `value_type`, ...), and names mirroring an external API (Win32 functions,
+`sqlite3_*` callbacks) follow that naming.
