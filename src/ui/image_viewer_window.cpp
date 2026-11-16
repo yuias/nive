@@ -117,8 +117,16 @@ void ImageViewerWindow::show() {
             previous_focus_ = GetFocus();
         }
 
-        auto& settings = App::instance().settings();
-        ShowWindow(hwnd_, settings.viewer_window.maximized ? SW_SHOWMAXIMIZED : SW_SHOW);
+        // IsWindowVisible is true for a minimized window, so test IsIconic first.
+        if (IsIconic(hwnd_)) {
+            // SW_RESTORE returns the window to its state before minimizing, maximized or normal.
+            ShowWindow(hwnd_, SW_RESTORE);
+        } else if (!isVisible()) {
+            // The saved flag is written only when the window is destroyed, so it describes the
+            // last session's placement and applies only to the first show after creation.
+            auto& settings = App::instance().settings();
+            ShowWindow(hwnd_, settings.viewer_window.maximized ? SW_SHOWMAXIMIZED : SW_SHOW);
+        }
         SetForegroundWindow(hwnd_);
         UpdateWindow(hwnd_);
     }
