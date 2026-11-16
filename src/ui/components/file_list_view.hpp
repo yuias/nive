@@ -34,6 +34,7 @@ public:
     using SortChangedCallback = std::function<void(FileListColumn column, bool ascending)>;
     using DeleteRequestedCallback = std::function<void(const std::vector<std::filesystem::path>&)>;
     using FocusReceivedCallback = std::function<void()>;
+    using ScrollChangedCallback = std::function<void()>;
 
     FileListView();
     ~FileListView();
@@ -70,6 +71,28 @@ public:
 
     /// @brief Ensure item is visible
     void ensureVisible(size_t index);
+
+    /// @brief Index of the item with LVIS_FOCUSED, or SIZE_MAX
+    [[nodiscard]] size_t focusedIndex() const;
+
+    /// @brief Selection mark (anchor of Shift-extended selection), or SIZE_MAX
+    [[nodiscard]] size_t selectionMark() const;
+
+    /// @brief Index of the topmost visible item
+    [[nodiscard]] size_t topIndex() const;
+
+    /// @brief Scroll so index is the topmost visible item; the control stops at the end of
+    /// the list. Raises no callbacks.
+    void scrollToTop(size_t index);
+
+    /// @brief Replace selection, focus and selection mark, then scroll the focused item into
+    /// view. Raises neither the selection-changed nor the scroll-changed callback.
+    void mirrorSelection(const std::vector<size_t>& indices, size_t focused, size_t anchor);
+
+    /// @brief Treat the current top index as already reported. Used after scrolling that
+    /// a selection change caused (keyboard moves, ensureVisible), which must not be
+    /// reported as a user scroll.
+    void resetScrollTracking();
 
     /// @brief Set sort column and direction
     void setSort(FileListColumn column, bool ascending);
@@ -117,11 +140,19 @@ public:
         focus_received_callback_ = std::move(callback);
     }
 
+    /// @brief Invoked when the user scrolls the list (its top index changed)
+    void onScrollChanged(ScrollChangedCallback callback) {
+        scroll_changed_callback_ = std::move(callback);
+    }
+
     /// @brief Get file paths for selected items
     /// @return List of file paths (excludes archive entries)
     [[nodiscard]] std::vector<std::filesystem::path> selectedFilePaths() const;
 
 private:
+    /// Fires scroll_changed_callback_ if the top index differs from reported_top_index_.
+    void reportScrollIfMoved();
+
     void createColumns();
     void populateItems();
     void updateItem(size_t index);
@@ -145,6 +176,12 @@ private:
     SortChangedCallback sort_changed_callback_;
     DeleteRequestedCallback delete_requested_callback_;
     FocusReceivedCallback focus_received_callback_;
+    ScrollChangedCallback scroll_changed_callback_;
+
+    // Set while this class changes selection or scroll position itself, so the
+    // notifications the ListView sends for those changes are not reported as user actions.
+    bool applying_mirror_ = false;
+    int reported_top_index_ = 0;
 };
 
 }  // namespace nive::ui

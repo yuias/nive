@@ -11,6 +11,7 @@
 
 #include <array>
 #include <format>
+#include <utility>
 
 #include "app.hpp"
 #include "components/directory_tree.hpp"
@@ -382,6 +383,10 @@ LRESULT MainWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
     case kWmThumbnailReady:
         App::instance().processThumbnailResults();
         return 0;
+
+    case kWmPaneSync:
+        onPaneSync();
+        return 0;
     }
 
     return DefWindowProcW(hwnd_, msg, wParam, lParam);
@@ -432,7 +437,7 @@ void MainWindow::onCommand(WORD id) {
                 tree_->updateNetworkShares(settings.network_shares);
             }
             App::instance().refresh();
-            updateSortMenu();
+            updateViewMenu();
         }
         break;
 
@@ -460,35 +465,35 @@ void MainWindow::onCommand(WORD id) {
         settings.sort.method = config::SortMethod::Natural;
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
         break;
 
     case kIdSortLexicographic:
         settings.sort.method = config::SortMethod::Lexicographic;
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
         break;
 
     case kIdSortDateModified:
         settings.sort.method = config::SortMethod::DateModified;
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
         break;
 
     case kIdSortDateCreated:
         settings.sort.method = config::SortMethod::DateCreated;
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
         break;
 
     case kIdSortSize:
         settings.sort.method = config::SortMethod::Size;
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
         break;
 
     // Sort Order
@@ -496,14 +501,32 @@ void MainWindow::onCommand(WORD id) {
         settings.sort.ascending = true;
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
         break;
 
     case kIdSortDescending:
         settings.sort.ascending = false;
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
+        break;
+
+    // View
+    case kIdViewSyncPanes:
+        settings.sync_list_and_thumbnails = !settings.sync_list_and_thumbnails;
+        App::instance().saveSettings();
+        updateViewMenu();
+        if (settings.sync_list_and_thumbnails) {
+            Pane source = (file_list_ && last_focused_pane_ == file_list_->hwnd())
+                              ? Pane::FileList
+                              : Pane::ThumbnailGrid;
+            // Scroll first, so that the selection's scroll-into-view decides the final position.
+            mirrorScroll(source);
+            mirrorSelection(source);
+        } else {
+            // A posted sync message may still be queued; it must then find nothing to do.
+            pending_selection_source_ = pending_scroll_source_ = Pane::None;
+        }
         break;
 
 #ifdef NIVE_DEBUG_D2D_TEST
@@ -558,6 +581,10 @@ void MainWindow::createMenu() {
     AppendMenuW(view_menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sort_order_menu),
                 tr("menu.view.sort_order.label").c_str());
 
+    AppendMenuW(view_menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(view_menu, MF_STRING, kIdViewSyncPanes,
+                tr("menu.view.sync_list_and_thumbnails").c_str());
+
     AppendMenuW(menu_, MF_POPUP, reinterpret_cast<UINT_PTR>(view_menu),
                 tr("menu.view.label").c_str());
 
@@ -572,7 +599,7 @@ void MainWindow::createMenu() {
                 tr("menu.help.label").c_str());
 
     SetMenu(hwnd_, menu_);
-    updateSortMenu();
+    updateViewMenu();
 }
 
 void MainWindow::createStatusBar() {
@@ -659,10 +686,21 @@ void MainWindow::createChildControls() {
         }
     });
 
-    file_list_->onSelectionChanged([](const std::vector<size_t>& indices) {
+    file_list_->onSelectionChanged([this](const std::vector<size_t>& indices) {
         Selection sel;
         sel.indices = indices;
         App::instance().state().setSelection(sel);
+        if (App::instance().settings().sync_list_and_thumbnails) {
+            pending_selection_source_ = Pane::FileList;
+            requestPaneSync();
+        }
+    });
+
+    file_list_->onScrollChanged([this]() {
+        if (App::instance().settings().sync_list_and_thumbnails) {
+            pending_scroll_source_ = Pane::FileList;
+            requestPaneSync();
+        }
     });
 
     file_list_->onSortChanged([this](FileListColumn column, bool ascending) {
@@ -687,7 +725,7 @@ void MainWindow::createChildControls() {
 
         App::instance().saveSettings();
         App::instance().refresh();
-        updateSortMenu();
+        updateViewMenu();
     });
 
     file_list_->onDeleteRequested([this](const std::vector<std::filesystem::path>& files) {
@@ -724,10 +762,21 @@ void MainWindow::createChildControls() {
         }
     });
 
-    grid_->onSelectionChanged([](const std::vector<size_t>& indices) {
+    grid_->onSelectionChanged([this](const std::vector<size_t>& indices) {
         Selection sel;
         sel.indices = indices;
         App::instance().state().setSelection(sel);
+        if (App::instance().settings().sync_list_and_thumbnails) {
+            pending_selection_source_ = Pane::ThumbnailGrid;
+            requestPaneSync();
+        }
+    });
+
+    grid_->onScrollChanged([this]() {
+        if (App::instance().settings().sync_list_and_thumbnails) {
+            pending_scroll_source_ = Pane::ThumbnailGrid;
+            requestPaneSync();
+        }
     });
 
     grid_->onThumbnailRequest([](const archive::VirtualPath& path) {
@@ -801,7 +850,18 @@ void MainWindow::createChildControls() {
             if (grid_) {
                 grid_->setItems(App::instance().state().files(), preserve_scroll);
             }
+            if (file_list_ && grid_ && App::instance().settings().sync_list_and_thumbnails) {
+                // The grid keeps its scroll position on a refresh while the list is rebuilt
+                // at the top, so the list follows the grid.
+                file_list_->scrollToTop(grid_->firstVisibleIndex());
+            }
             applyCursorHint();
+            // Both panes were just written with the same items and selection, and the
+            // list's ensureVisible must not be reported later as a user scroll.
+            pending_selection_source_ = pending_scroll_source_ = Pane::None;
+            if (file_list_) {
+                file_list_->resetScrollTracking();
+            }
             updateStatusBar();
             break;
         }
@@ -1102,7 +1162,57 @@ void MainWindow::applyCursorHint() {
     cursor_hint_.target_names.clear();
 }
 
-void MainWindow::updateSortMenu() {
+void MainWindow::requestPaneSync() {
+    if (!pane_sync_posted_) {
+        pane_sync_posted_ = true;
+        PostMessageW(hwnd_, kWmPaneSync, 0, 0);
+    }
+}
+
+void MainWindow::onPaneSync() {
+    pane_sync_posted_ = false;
+    Pane selection = std::exchange(pending_selection_source_, Pane::None);
+    Pane scroll = std::exchange(pending_scroll_source_, Pane::None);
+    // A selection change already scrolled its source pane to keep the focused item visible.
+    // Following that scroll would move the other pane's focused item out of view, so the
+    // selection wins when both arrive together.
+    if (selection != Pane::None) {
+        mirrorSelection(selection);
+    } else if (scroll != Pane::None) {
+        mirrorScroll(scroll);
+    }
+}
+
+void MainWindow::mirrorSelection(Pane source) {
+    // Read the live state of the source pane: a burst of notifications (for example one
+    // LVN_ITEMCHANGED per item of a Shift range) is mirrored once.
+    std::vector<size_t> indices;
+    if (source == Pane::FileList) {
+        indices = file_list_->selectedIndices();
+        grid_->mirrorSelection(indices, file_list_->focusedIndex(), file_list_->selectionMark());
+        // Scrolling that the list did for this selection change is not a user scroll.
+        file_list_->resetScrollTracking();
+    } else {
+        indices = grid_->selectedIndices();
+        file_list_->mirrorSelection(indices, grid_->focusedIndex(), grid_->anchorIndex());
+    }
+
+    // Redundant after a user action, but needed when sync is switched on: the last reported
+    // selection may come from the other pane, and the status bar would then be wrong.
+    Selection sel;
+    sel.indices = std::move(indices);
+    App::instance().state().setSelection(sel);
+}
+
+void MainWindow::mirrorScroll(Pane source) {
+    if (source == Pane::FileList) {
+        grid_->scrollToIndex(file_list_->topIndex());
+    } else {
+        file_list_->scrollToTop(grid_->firstVisibleIndex());
+    }
+}
+
+void MainWindow::updateViewMenu() {
     if (!menu_) {
         return;
     }
@@ -1135,6 +1245,9 @@ void MainWindow::updateSortMenu() {
                   MF_BYCOMMAND | (settings.sort.ascending ? MF_CHECKED : MF_UNCHECKED));
     CheckMenuItem(menu_, kIdSortDescending,
                   MF_BYCOMMAND | (!settings.sort.ascending ? MF_CHECKED : MF_UNCHECKED));
+
+    CheckMenuItem(menu_, kIdViewSyncPanes,
+                  MF_BYCOMMAND | (settings.sync_list_and_thumbnails ? MF_CHECKED : MF_UNCHECKED));
 }
 
 }  // namespace nive::ui

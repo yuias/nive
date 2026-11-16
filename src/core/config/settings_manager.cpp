@@ -121,6 +121,11 @@ Settings parseSettings(const toml::table& tbl) {
         settings.viewer_display_mode = displayModeFromString(mode_str);
     }
 
+    // View menu settings
+    if (auto* view = tbl["view"].as_table()) {
+        settings.sync_list_and_thumbnails = getOr(*view, "sync_list_and_thumbnails", false);
+    }
+
     // File operations
     if (auto* file_ops = tbl["file_operations"].as_table()) {
         auto res_str = getOr<std::string>(*file_ops, "conflict_resolution", "ask");
@@ -248,6 +253,11 @@ toml::table serializeSettings(const Settings& settings) {
     // Viewer settings
     tbl.insert("viewer", toml::table{
                              {"display_mode", std::string(toString(settings.viewer_display_mode))},
+    });
+
+    // View menu settings
+    tbl.insert("view", toml::table{
+                           {"sync_list_and_thumbnails", settings.sync_list_and_thumbnails},
     });
 
     // File operations
@@ -445,6 +455,12 @@ std::expected<void, ConfigError> SettingsManager::saveTo(const Settings& setting
         // Viewer settings
         file << "[viewer]\n";
         file << "display_mode = \"" << toString(settings.viewer_display_mode) << "\"\n";
+        file << "\n";
+
+        // View menu settings
+        file << "[view]\n";
+        file << "sync_list_and_thumbnails = "
+             << (settings.sync_list_and_thumbnails ? "true" : "false") << "\n";
         file << "\n";
 
         // File operations

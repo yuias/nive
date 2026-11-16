@@ -9,6 +9,7 @@ exit = "E&xit\tAlt+F4"
 
 [menu.view]
 label = "&View"
+sync_list_and_thumbnails = "&Sync List and Thumbnails"
 
 [menu.view.sort_method]
 label = "Sort &Method"

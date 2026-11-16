@@ -37,6 +37,7 @@ public:
     using DeleteRequestedCallback = std::function<void(const std::vector<std::filesystem::path>&)>;
     using RenameRequestedCallback = std::function<void(size_t index, const std::wstring& new_name)>;
     using FocusReceivedCallback = std::function<void()>;
+    using ScrollChangedCallback = std::function<void()>;
 
     ThumbnailGrid();
     ~ThumbnailGrid();
@@ -89,6 +90,23 @@ public:
     /// @brief Ensure item is visible
     void ensureVisible(size_t index);
 
+    /// @brief Index of the item with keyboard focus, or SIZE_MAX
+    [[nodiscard]] size_t focusedIndex() const noexcept { return focused_index_; }
+
+    /// @brief Anchor of Shift-extended selection, or SIZE_MAX
+    [[nodiscard]] size_t anchorIndex() const noexcept { return anchor_index_; }
+
+    /// @brief First index of the first row that is at least partly visible (0 when empty)
+    [[nodiscard]] size_t firstVisibleIndex() const noexcept;
+
+    /// @brief Scroll so the row containing index is the top row. Does not invoke callbacks;
+    /// thumbnails are requested through the debounce timer.
+    void scrollToIndex(size_t index);
+
+    /// @brief Replace selection, focus and anchor, and scroll the focused item into view.
+    /// Does not invoke callbacks; thumbnails are requested through the debounce timer.
+    void mirrorSelection(const std::vector<size_t>& indices, size_t focused, size_t anchor);
+
     /// @brief Set callbacks
     void onItemActivated(ItemActivatedCallback callback) {
         item_activated_callback_ = std::move(callback);
@@ -122,6 +140,11 @@ public:
     /// activation cycle triggered by file operation progress UI.
     void onFocusReceived(FocusReceivedCallback callback) {
         focus_received_callback_ = std::move(callback);
+    }
+
+    /// @brief Invoked when the user scrolls (wheel, scrollbar drag, track click)
+    void onScrollChanged(ScrollChangedCallback callback) {
+        scroll_changed_callback_ = std::move(callback);
     }
 
     /// @brief Get file paths for selected items
@@ -167,6 +190,9 @@ private:
     RECT getItemRect(size_t index) const;
     void requestVisibleThumbnails();
     void scheduleScrollThumbnailRequest();
+
+    /// Sets scroll_pos_ so index is fully visible (minimal movement), clamped to [0, max_scroll_].
+    void scrollIntoView(size_t index);
 
     // D2D resource management
     void createD2DResources();
@@ -227,6 +253,7 @@ private:
     DeleteRequestedCallback delete_requested_callback_;
     RenameRequestedCallback rename_requested_callback_;
     FocusReceivedCallback focus_received_callback_;
+    ScrollChangedCallback scroll_changed_callback_;
 
     // Inline rename state
     std::unique_ptr<d2d::D2DEditBox> inline_edit_;

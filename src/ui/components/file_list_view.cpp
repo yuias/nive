@@ -46,6 +46,8 @@ void FileListView::setBounds(int x, int y, int width, int height) {
 void FileListView::setItems(const std::vector<fs::FileMetadata>& items) {
     items_ = items;
     populateItems();
+    // Repopulating resets the list to the top.
+    reported_top_index_ = ListView_GetTopIndex(hwnd_);
 }
 
 std::vector<size_t> FileListView::selectedIndices() const {
@@ -90,6 +92,77 @@ void FileListView::clearSelection() {
 void FileListView::ensureVisible(size_t index) {
     if (index < items_.size()) {
         ListView_EnsureVisible(hwnd_, static_cast<int>(index), FALSE);
+    }
+}
+
+size_t FileListView::focusedIndex() const {
+    return static_cast<size_t>(ListView_GetNextItem(hwnd_, -1, LVNI_FOCUSED));
+}
+
+size_t FileListView::selectionMark() const {
+    return static_cast<size_t>(ListView_GetSelectionMark(hwnd_));
+}
+
+size_t FileListView::topIndex() const {
+    return static_cast<size_t>(ListView_GetTopIndex(hwnd_));
+}
+
+void FileListView::scrollToTop(size_t index) {
+    if (index >= items_.size()) {
+        return;
+    }
+
+    applying_mirror_ = true;
+    // LVM_SCROLL moves by pixels, and the item rects are valid for off-screen items, so
+    // the difference of the two row tops is the exact distance to scroll.
+    RECT target = {};
+    RECT current = {};
+    ListView_GetItemRect(hwnd_, static_cast<int>(index), &target, LVIR_BOUNDS);
+    ListView_GetItemRect(hwnd_, ListView_GetTopIndex(hwnd_), &current, LVIR_BOUNDS);
+    ListView_Scroll(hwnd_, 0, target.top - current.top);
+    applying_mirror_ = false;
+    reported_top_index_ = ListView_GetTopIndex(hwnd_);
+}
+
+void FileListView::mirrorSelection(const std::vector<size_t>& indices, size_t focused,
+                                   size_t anchor) {
+    const bool focused_valid = focused < items_.size();
+
+    applying_mirror_ = true;
+    ListView_SetItemState(hwnd_, -1, 0, LVIS_SELECTED | LVIS_FOCUSED);
+    for (size_t idx : indices) {
+        if (idx < items_.size()) {
+            ListView_SetItemState(hwnd_, static_cast<int>(idx), LVIS_SELECTED, LVIS_SELECTED);
+        }
+    }
+    if (focused_valid) {
+        ListView_SetItemState(hwnd_, static_cast<int>(focused), LVIS_FOCUSED, LVIS_FOCUSED);
+        ListView_EnsureVisible(hwnd_, static_cast<int>(focused), FALSE);
+    }
+    if (anchor < items_.size()) {
+        ListView_SetSelectionMark(hwnd_, static_cast<int>(anchor));
+    } else {
+        ListView_SetSelectionMark(hwnd_, focused_valid ? static_cast<int>(focused) : -1);
+    }
+    applying_mirror_ = false;
+    reported_top_index_ = ListView_GetTopIndex(hwnd_);
+}
+
+void FileListView::resetScrollTracking() {
+    reported_top_index_ = ListView_GetTopIndex(hwnd_);
+}
+
+void FileListView::reportScrollIfMoved() {
+    if (applying_mirror_) {
+        return;
+    }
+    int top = ListView_GetTopIndex(hwnd_);
+    if (top == reported_top_index_) {
+        return;
+    }
+    reported_top_index_ = top;
+    if (scroll_changed_callback_) {
+        scroll_changed_callback_();
     }
 }
 
@@ -171,6 +244,9 @@ bool FileListView::handleNotify(NMHDR* nmhdr) {
     }
 
     case LVN_ITEMCHANGED: {
+        if (applying_mirror_) {
+            return true;
+        }
         auto* nmlv = reinterpret_cast<NMLISTVIEW*>(nmhdr);
         if ((nmlv->uChanged & LVIF_STATE) &&
             ((nmlv->uNewState ^ nmlv->uOldState) & LVIS_SELECTED)) {
@@ -180,6 +256,10 @@ bool FileListView::handleNotify(NMHDR* nmhdr) {
         }
         return true;
     }
+
+    case LVN_ENDSCROLL:
+        reportScrollIfMoved();
+        return true;
 
     case LVN_COLUMNCLICK: {
         auto* nmlv = reinterpret_cast<NMLISTVIEW*>(nmhdr);

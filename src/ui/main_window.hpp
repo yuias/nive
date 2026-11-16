@@ -5,6 +5,7 @@
 
 #include <Windows.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -96,7 +97,18 @@ private:
     void createChildControls();
     void updateLayout();
     void applyFont();
-    void updateSortMenu();
+    void updateViewMenu();
+
+    // Pane sync (List <-> Thumbnails)
+    enum class Pane : uint8_t { None, FileList, ThumbnailGrid };
+
+    // Posted to this window to run one pane sync after the current burst of notifications.
+    static constexpr UINT kWmPaneSync = WM_APP + 1;  // WM_USER+100 and WM_APP+42 are taken
+
+    void requestPaneSync();  // posts kWmPaneSync unless one is already pending
+    void onPaneSync();
+    void mirrorSelection(Pane source);
+    void mirrorScroll(Pane source);
 
     // Vertical splitter (between tree and right pane)
     void onVsplitterDragStart(int x);
@@ -145,6 +157,10 @@ private:
     // on grid_ and file_list_.
     HWND last_focused_pane_ = nullptr;
 
+    bool pane_sync_posted_ = false;
+    Pane pending_selection_source_ = Pane::None;
+    Pane pending_scroll_source_ = Pane::None;
+
     // Layout - vertical splitter (left-right)
     int vsplitter_pos_ = 250;
     bool dragging_vsplitter_ = false;
@@ -175,6 +191,8 @@ private:
     // Sort Order submenu
     static constexpr WORD kIdSortAscending = 1211;
     static constexpr WORD kIdSortDescending = 1212;
+    // View menu
+    static constexpr WORD kIdViewSyncPanes = 1221;
 
     // Help menu
     static constexpr WORD kIdHelpAbout = 1301;

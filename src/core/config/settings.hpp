@@ -279,6 +279,7 @@ struct Settings {
 
     // UI layout
     FileListColumnWidths file_list_columns;
+    bool sync_list_and_thumbnails = false;  // List and Thumbnail panes follow each other
 
     // Viewer settings
     ViewerDisplayMode viewer_display_mode = ViewerDisplayMode::ShrinkToFit;

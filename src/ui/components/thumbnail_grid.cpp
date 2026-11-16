@@ -215,6 +215,13 @@ void ThumbnailGrid::ensureVisible(size_t index) {
         return;
     }
 
+    scrollIntoView(index);
+    updateScrollbar();
+    requestVisibleThumbnails();
+    InvalidateRect(hwnd_, nullptr, FALSE);
+}
+
+void ThumbnailGrid::scrollIntoView(size_t index) {
     int row = static_cast<int>(index / columns_);
     int item_top = row * item_height_;
     int item_bottom = item_top + item_height_;
@@ -228,9 +235,47 @@ void ThumbnailGrid::ensureVisible(size_t index) {
     } else if (item_bottom > scroll_pos_ + visible_height) {
         scroll_pos_ = item_bottom - visible_height;
     }
+    scroll_pos_ = std::clamp(scroll_pos_, 0, max_scroll_);
+}
 
-    updateScrollbar();
-    requestVisibleThumbnails();
+size_t ThumbnailGrid::firstVisibleIndex() const noexcept {
+    return items_.empty() ? 0 : static_cast<size_t>(scroll_pos_ / item_height_) * columns_;
+}
+
+void ThumbnailGrid::scrollToIndex(size_t index) {
+    int new_pos = std::clamp(static_cast<int>(index / columns_) * item_height_, 0, max_scroll_);
+    if (new_pos == scroll_pos_) {
+        return;
+    }
+    // The list can scroll while the grid keeps keyboard focus (wheel over the list, list
+    // scrollbar), so WM_KILLFOCUS does not end an inline rename; end it here like the grid's
+    // own scroll paths do, or the edit box would keep taking keys for an off-screen item.
+    cancelPendingInlineEdit();
+    cancelInlineEdit();
+    scroll_pos_ = new_pos;
+    InvalidateRect(hwnd_, nullptr, FALSE);
+    // The debounce handler cancels in-flight requests, so only schedule it for a real move.
+    scheduleScrollThumbnailRequest();
+}
+
+void ThumbnailGrid::mirrorSelection(const std::vector<size_t>& indices, size_t focused,
+                                    size_t anchor) {
+    std::fill(selected_.begin(), selected_.end(), false);
+    for (size_t idx : indices) {
+        if (idx < selected_.size()) {
+            selected_[idx] = true;
+        }
+    }
+    focused_index_ = focused < selected_.size() ? focused : SIZE_MAX;
+    anchor_index_ = anchor < selected_.size() ? anchor : focused_index_;
+
+    if (focused_index_ != SIZE_MAX) {
+        int old_pos = scroll_pos_;
+        scrollIntoView(focused_index_);
+        if (scroll_pos_ != old_pos) {
+            scheduleScrollThumbnailRequest();
+        }
+    }
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
@@ -550,10 +595,14 @@ void ThumbnailGrid::onMousewheel(int delta) {
     // Normal wheel: scroll (3 half-rows per notch, matching original behavior)
     int notches = delta / WHEEL_DELTA;
     int scroll_amount = notches * (item_height_ * 3 / 2);
+    int old_pos = scroll_pos_;
     scroll_pos_ = std::clamp(scroll_pos_ - scroll_amount, 0, max_scroll_);
 
     InvalidateRect(hwnd_, nullptr, FALSE);
     scheduleScrollThumbnailRequest();
+    if (scroll_pos_ != old_pos && scroll_changed_callback_) {
+        scroll_changed_callback_();
+    }
 }
 
 void ThumbnailGrid::onLbuttondown(int x, int y, WPARAM keys) {
@@ -602,6 +651,7 @@ void ThumbnailGrid::onLbuttondown(int x, int y, WPARAM keys) {
             GetClientRect(hwnd_, &rc);
             int page_size = rc.bottom - rc.top;
 
+            int old_pos = scroll_pos_;
             if (fy < thumb_center) {
                 scroll_pos_ -= page_size;
             } else {
@@ -610,6 +660,9 @@ void ThumbnailGrid::onLbuttondown(int x, int y, WPARAM keys) {
             scroll_pos_ = std::clamp(scroll_pos_, 0, max_scroll_);
             InvalidateRect(hwnd_, nullptr, FALSE);
             scheduleScrollThumbnailRequest();
+            if (scroll_pos_ != old_pos && scroll_changed_callback_) {
+                scroll_changed_callback_();
+            }
             return;
         }
     }
@@ -760,11 +813,15 @@ void ThumbnailGrid::onMousemove(int x, int y, WPARAM keys) {
         if (available_height > 0.0f) {
             float delta_y = fy - scrollbar_drag_start_y_;
             float scroll_ratio = delta_y / available_height;
+            int old_pos = scroll_pos_;
             scroll_pos_ = static_cast<int>(scrollbar_drag_start_offset_ +
                                            scroll_ratio * static_cast<float>(max_scroll_));
             scroll_pos_ = std::clamp(scroll_pos_, 0, max_scroll_);
             InvalidateRect(hwnd_, nullptr, FALSE);
             scheduleScrollThumbnailRequest();
+            if (scroll_pos_ != old_pos && scroll_changed_callback_) {
+                scroll_changed_callback_();
+            }
         }
         return;
     }
