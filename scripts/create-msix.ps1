@@ -37,6 +37,17 @@
     Display name shown in Store listing and system dialogs. Must match
     Partner Center registration.
 
+    PackageName, Publisher and PublisherDisplayName are resolved in this
+    order: the parameter, then the environment variable
+    NIVE_MSIX_PACKAGE_NAME / NIVE_MSIX_PUBLISHER /
+    NIVE_MSIX_PUBLISHER_DISPLAY_NAME, then the file given by -IdentityFile.
+
+.PARAMETER IdentityFile
+    PowerShell data file (.psd1) holding the Store identity values. Not
+    tracked by git; copy packaging/msix/identity.example.psd1 to create it.
+    Defaults to packaging/msix/identity.psd1. A missing file is not an error
+    when every value comes from parameters or environment variables.
+
 .PARAMETER IconSource
     Source PNG used to generate visual assets. Must be large enough to
     produce a clean 310x310 downscale (ideally >= 1024x1024).
@@ -55,9 +66,10 @@ param(
 
     [string]$OutputDir = "dist",
     [string]$Version,
-    [string]$PackageName = "sincereadvice.nive",
-    [string]$Publisher = "CN=C096EDCE-7855-49B0-A1A5-EEB9F454B046",
-    [string]$PublisherDisplayName = "sincere advice",
+    [string]$PackageName,
+    [string]$Publisher,
+    [string]$PublisherDisplayName,
+    [string]$IdentityFile,
     [string]$IconSource,
     [string]$ManifestTemplate
 )
@@ -74,8 +86,29 @@ if (-not $IconSource) {
 if (-not $ManifestTemplate) {
     $ManifestTemplate = Join-Path $ProjectRoot "packaging/msix/AppxManifest.xml"
 }
+if (-not $IdentityFile) {
+    $IdentityFile = Join-Path $ProjectRoot "packaging/msix/identity.psd1"
+}
 if (-not [System.IO.Path]::IsPathRooted($OutputDir)) {
     $OutputDir = Join-Path $ProjectRoot $OutputDir
+}
+
+# Store identity values are kept out of the repository. CI passes them as
+# environment variables; local builds read them from the .psd1 file.
+$identityData = if (Test-Path $IdentityFile) { Import-PowerShellDataFile $IdentityFile } else { @{} }
+$identitySources = @(
+    @{ Var = "PackageName";          Env = "NIVE_MSIX_PACKAGE_NAME" }
+    @{ Var = "Publisher";            Env = "NIVE_MSIX_PUBLISHER" }
+    @{ Var = "PublisherDisplayName"; Env = "NIVE_MSIX_PUBLISHER_DISPLAY_NAME" }
+)
+foreach ($source in $identitySources) {
+    $value = Get-Variable -Name $source.Var -ValueOnly
+    if (-not $value) { $value = [Environment]::GetEnvironmentVariable($source.Env) }
+    if (-not $value) { $value = $identityData[$source.Var] }
+    if (-not $value) {
+        throw "$($source.Var) is not set. Pass -$($source.Var), set $($source.Env), or add it to $IdentityFile (see packaging/msix/identity.example.psd1)."
+    }
+    Set-Variable -Name $source.Var -Value $value
 }
 
 # ---------------------------------------------------------------------------

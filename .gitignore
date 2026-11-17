@@ -38,3 +38,6 @@ docs/dev/*
 
 # Third-party dependencies (managed via git submodules in externals/)
 # Build artifacts from externals are ignored via build/ rule
+
+# MSIX Store identity (local values; CI uses environment variables)
+packaging/msix/identity.psd1

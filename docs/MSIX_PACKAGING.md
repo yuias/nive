@@ -99,9 +99,13 @@ step.
 ## Store submission notes
 
 - **Publisher identity** and **Package Identity Name** are assigned
-  by Partner Center when the app is reserved. Current values are
-  hard-coded as defaults in `scripts/create-msix.ps1`; override
-  them via parameters if the Store identity changes.
+  by Partner Center when the app is reserved. They are not stored in
+  the repository. `scripts/create-msix.ps1` takes each value from its
+  parameter, then from the environment variables
+  `NIVE_MSIX_PACKAGE_NAME`, `NIVE_MSIX_PUBLISHER` and
+  `NIVE_MSIX_PUBLISHER_DISPLAY_NAME` (for CI), then from
+  `packaging/msix/identity.psd1` (for local builds; copy
+  `packaging/msix/identity.example.psd1` to create it).
 - **Privacy policy URL** is mandatory for Win32/Desktop Bridge
   products per Microsoft Store Policy 10.5.1, regardless of whether
   any personal information is actually collected. This is a store
