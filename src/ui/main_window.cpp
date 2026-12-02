@@ -680,8 +680,7 @@ void MainWindow::createChildControls() {
             if (file->isDirectory()) {
                 App::instance().navigateTo(file->path);
             } else if (file->isImage()) {
-                auto vpath = file->virtual_path.value_or(archive::VirtualPath(file->path));
-                App::instance().openImage(vpath);
+                App::instance().openImage(file->viewerPath());
             }
         }
     });
@@ -756,8 +755,7 @@ void MainWindow::createChildControls() {
             if (file->isDirectory()) {
                 App::instance().navigateTo(file->path);
             } else if (file->isImage()) {
-                auto vpath = file->virtual_path.value_or(archive::VirtualPath(file->path));
-                App::instance().openImage(vpath);
+                App::instance().openImage(file->viewerPath());
             }
         }
     });

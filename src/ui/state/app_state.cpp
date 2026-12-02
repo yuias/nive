@@ -298,11 +298,9 @@ bool AppState::viewerNext() {
             return false;
         }
 
-        // Find current image in file list
-        auto current_name = viewer_image_->filename();
         std::optional<size_t> current_index;
         for (size_t i = 0; i < files_.size(); ++i) {
-            if (files_[i].name == current_name) {
+            if (files_[i].viewerPath() == *viewer_image_) {
                 current_index = i;
                 break;
             }
@@ -315,8 +313,7 @@ bool AppState::viewerNext() {
         // Find next image
         for (size_t i = *current_index + 1; i < files_.size(); ++i) {
             if (files_[i].isImage()) {
-                next_image = files_[i].virtual_path.value_or(
-                    archive::VirtualPath(files_[i].path));
+                next_image = files_[i].viewerPath();
                 break;
             }
         }
@@ -340,10 +337,9 @@ bool AppState::viewerPrevious() {
             return false;
         }
 
-        auto current_name = viewer_image_->filename();
         std::optional<size_t> current_index;
         for (size_t i = 0; i < files_.size(); ++i) {
-            if (files_[i].name == current_name) {
+            if (files_[i].viewerPath() == *viewer_image_) {
                 current_index = i;
                 break;
             }
@@ -356,8 +352,7 @@ bool AppState::viewerPrevious() {
         // Find previous image
         for (size_t i = *current_index; i > 0; --i) {
             if (files_[i - 1].isImage()) {
-                prev_image = files_[i - 1].virtual_path.value_or(
-                    archive::VirtualPath(files_[i - 1].path));
+                prev_image = files_[i - 1].viewerPath();
                 break;
             }
         }

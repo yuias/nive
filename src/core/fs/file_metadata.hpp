@@ -82,6 +82,12 @@ struct FileMetadata {
         return virtual_path.has_value() && virtual_path->isInArchive();
     }
 
+    /// @brief Path that identifies this file to the Image Viewer
+    /// Names alone are not unique inside an archive: `a/1.jpg` and `b/1.jpg` share a name.
+    [[nodiscard]] archive::VirtualPath viewerPath() const {
+        return virtual_path.value_or(archive::VirtualPath(path));
+    }
+
     /// @brief Get unique identifier for this file (used for thumbnail keying)
     /// Returns virtual path string for archive contents, filesystem path otherwise
     [[nodiscard]] std::wstring sourceIdentifier() const {

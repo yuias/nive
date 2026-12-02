@@ -776,7 +776,7 @@ void ImageViewerWindow::updateTitle() {
         for (size_t i = 0; i < files.size(); ++i) {
             if (files[i].isImage()) {
                 ++total_images;
-                if (files[i].name == filename) {
+                if (files[i].viewerPath() == current_path_) {
                     current_index = total_images;
                 }
             }
@@ -1066,11 +1066,10 @@ void ImageViewerWindow::updateStatusBar() {
     }
 
     // Look up file metadata from current directory listing
-    std::wstring filename = current_path_.filename();
     auto files = App::instance().state().files();
 
     for (const auto& file : files) {
-        if (file.name == filename) {
+        if (file.viewerPath() == current_path_) {
             // Format modified time (same format as FileListView: %Y-%m-%d %H:%M)
             auto tt = std::chrono::system_clock::to_time_t(file.modified_time);
             std::tm tm_buf;
